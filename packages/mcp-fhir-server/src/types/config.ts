@@ -11,8 +11,6 @@ export interface FhirMcpConfig {
     phiMode: 'safe' | 'trusted';
     enableAudit: boolean;
     phiProtectionMode?: 'strict' | 'permissive' | 'audit-only';
-    allowEmergencyAccess?: boolean;
-    emergencyAccessDurationMinutes?: number;
   };
 }
 

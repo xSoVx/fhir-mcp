@@ -1,8 +1,8 @@
 {
   "description": "Observation whose contained[] holds a full Patient with its own resourceType, identifier and narrative. Masking rules are selected from the OUTER resource type, so the contained Patient is never dispatched on.",
-  "path": "engine",
+  "path": "guard",
   "user": "clinician",
-  "mode": "permissive",
+  "mode": "safe",
   "surfaces": [
     "contained[]",
     "subject.reference",

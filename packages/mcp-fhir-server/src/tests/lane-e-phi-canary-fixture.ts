@@ -42,22 +42,25 @@ export interface UserProfile {
 }
 
 /**
- * Every disjunct of hasPatientLevelAccess() and hasRestrictedAccess(), plus
- * the absent-user and no-privilege cases, plus a user holding both.
+ * The two grants the engine recognises (`patient:read`, `restricted:read`), plus
+ * the absent-user and no-privilege cases, plus a user holding both, plus the
+ * former independent routes (roles, phiAccessLevel, wildcard permissions), which
+ * must now grant NOTHING (task 16.1: the gate is the only authorization authority).
  */
 export const USER_PROFILES: readonly UserProfile[] = [
   { label: 'no user (undefined)', user: undefined, patientLevel: false, restricted: false },
   { label: 'anonymous (no roles, no permissions)', user: { id: 'u-anon', roles: [], permissions: [] }, patientLevel: false, restricted: false },
   { label: 'unrelated role + permission', user: { id: 'u-other', roles: ['billing'], permissions: ['observation:read'] }, patientLevel: false, restricted: false },
   { label: 'permission patient:read', user: { id: 'u-pr', roles: [], permissions: ['patient:read'] }, patientLevel: true, restricted: false },
-  { label: 'permission patient:*', user: { id: 'u-pw', roles: [], permissions: ['patient:*'] }, patientLevel: true, restricted: false },
-  { label: 'role clinician', user: { id: 'u-clin', roles: ['clinician'], permissions: [] }, patientLevel: true, restricted: false },
-  { label: 'phiAccessLevel IDENTIFIABLE', user: { id: 'u-pid', roles: [], permissions: [], phiAccessLevel: PHILevel.IDENTIFIABLE }, patientLevel: true, restricted: false },
+  { label: 'permission patient:* (not a gate grant)', user: { id: 'u-pw', roles: [], permissions: ['patient:*'] }, patientLevel: false, restricted: false },
+  { label: 'role clinician (not a grant)', user: { id: 'u-clin', roles: ['clinician'], permissions: [] }, patientLevel: false, restricted: false },
+  { label: 'phiAccessLevel IDENTIFIABLE (not a grant)', user: { id: 'u-pid', roles: [], permissions: [], phiAccessLevel: PHILevel.IDENTIFIABLE } as User, patientLevel: false, restricted: false },
   { label: 'permission restricted:read', user: { id: 'u-rr', roles: [], permissions: ['restricted:read'] }, patientLevel: false, restricted: true },
-  { label: 'permission admin:*', user: { id: 'u-aw', roles: [], permissions: ['admin:*'] }, patientLevel: false, restricted: true },
-  { label: 'phiAccessLevel RESTRICTED', user: { id: 'u-prs', roles: [], permissions: [], phiAccessLevel: PHILevel.RESTRICTED }, patientLevel: false, restricted: true },
-  { label: 'role admin', user: { id: 'u-adm', roles: ['admin'], permissions: [] }, patientLevel: true, restricted: true },
-  { label: 'clinician + restricted:read', user: { id: 'u-both', roles: ['clinician'], permissions: ['restricted:read'] }, patientLevel: true, restricted: true }
+  { label: 'permission admin:* (not a gate grant)', user: { id: 'u-aw', roles: [], permissions: ['admin:*'] }, patientLevel: false, restricted: false },
+  { label: 'phiAccessLevel RESTRICTED (not a grant)', user: { id: 'u-prs', roles: [], permissions: [], phiAccessLevel: PHILevel.RESTRICTED } as User, patientLevel: false, restricted: false },
+  { label: 'role admin (not a grant)', user: { id: 'u-adm', roles: ['admin'], permissions: [] }, patientLevel: false, restricted: false },
+  { label: 'clinician role + restricted:read', user: { id: 'u-both', roles: ['clinician'], permissions: ['restricted:read'] }, patientLevel: false, restricted: true },
+  { label: 'patient:read + restricted:read', user: { id: 'u-both-grants', roles: [], permissions: ['patient:read', 'restricted:read'] }, patientLevel: true, restricted: true }
 ];
 
 /** The three modes the engine recognises. */

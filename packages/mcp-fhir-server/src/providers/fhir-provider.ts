@@ -1,4 +1,6 @@
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
+import { createUpstreamClient } from './http-client.js';
+import { assertSafeElements, assertSafeIfMatch, buildResourcePath } from './url-safety.js';
 import { FhirResource, FhirBundle, FhirCapabilityStatement, FhirSearchParams } from '../types/fhir.js';
 
 export class FhirProvider {
@@ -7,15 +9,7 @@ export class FhirProvider {
 
   constructor(baseUrl: string, bearerToken?: string) {
     this.baseUrl = baseUrl.replace(/\/$/, '');
-    this.client = axios.create({
-      baseURL: this.baseUrl,
-      headers: {
-        'Accept': 'application/fhir+json',
-        'Content-Type': 'application/fhir+json',
-        ...(bearerToken && { 'Authorization': `Bearer ${bearerToken}` })
-      },
-      timeout: 30000
-    });
+    this.client = createUpstreamClient(this.baseUrl, bearerToken);
   }
 
   async getCapabilities(): Promise<FhirCapabilityStatement> {
@@ -30,6 +24,8 @@ export class FhirProvider {
     count?: number, 
     sort?: string
   ): Promise<FhirBundle> {
+    const path = buildResourcePath(resourceType);
+    assertSafeElements(elements);
     const searchParams = new URLSearchParams();
     
     // Add search parameters
@@ -61,15 +57,18 @@ export class FhirProvider {
       searchParams.append('_summary', 'data');
     }
 
-    const response = await this.client.get(`/${resourceType}?${searchParams.toString()}`);
+    const response = await this.client.get(`${path}?${searchParams.toString()}`);
     return response.data;
   }
 
   async read(resourceType: string, id: string, elements?: string[]): Promise<FhirResource> {
-    let url = `/${resourceType}/${id}`;
-    
+    let url = buildResourcePath(resourceType, id);
+    assertSafeElements(elements);
+
     if (elements && elements.length > 0) {
-      url += `?_elements=${elements.join(',')}`;
+      const query = new URLSearchParams();
+      query.append('_elements', elements.join(','));
+      url += `?${query.toString()}`;
     }
 
     const response = await this.client.get(url);
@@ -77,17 +76,18 @@ export class FhirProvider {
   }
 
   async create(resourceType: string, resource: FhirResource): Promise<FhirResource> {
-    const response = await this.client.post(`/${resourceType}`, resource);
+    const response = await this.client.post(buildResourcePath(resourceType), resource);
     return response.data;
   }
 
   async update(resourceType: string, id: string, resource: FhirResource, versionId?: string): Promise<FhirResource> {
+    const path = buildResourcePath(resourceType, id);
     const headers: Record<string, string> = {};
     if (versionId) {
-      headers['If-Match'] = `W/"${versionId}"`;
+      headers['If-Match'] = `W/"${assertSafeIfMatch(versionId)}"`;
     }
 
-    const response = await this.client.put(`/${resourceType}/${id}`, resource, { headers });
+    const response = await this.client.put(path, resource, { headers });
     return response.data;
   }
 }

@@ -9,10 +9,10 @@ const { spawn } = require('child_process');
 const path = require('path');
 
 async function testBasicFunctionality() {
-    console.log('🚀 Testing FhirMCP Basic Functionality\n');
+    console.log('Testing FhirMCP Basic Functionality\n');
 
     // Start the server
-    console.log('📦 Starting FhirMCP server...');
+    console.log('Starting FhirMCP server...');
     const serverProcess = spawn('node', ['packages/mcp-fhir-server/dist/index.js'], {
         stdio: ['pipe', 'pipe', 'inherit'],
         env: {
@@ -27,11 +27,11 @@ async function testBasicFunctionality() {
     // Wait for server to start
     await new Promise(resolve => setTimeout(resolve, 2000));
 
-    console.log('✅ Server started successfully');
+    console.log('Server started successfully');
     
     try {
         // Test 1: List tools
-        console.log('🔍 Testing tools/list...');
+        console.log('Testing tools/list...');
         const listResult = await sendMcpRequest(serverProcess, 'tools/list');
         
         if (!listResult.tools || !Array.isArray(listResult.tools)) {
@@ -52,11 +52,11 @@ async function testBasicFunctionality() {
             throw new Error(`Missing tools: ${missingTools.join(', ')}`);
         }
 
-        console.log('✅ Tools list test passed');
+        console.log('Tools list test passed');
         console.log(`   Found ${toolNames.length} tools: ${toolNames.join(', ')}`);
 
         // Test 2: Get FHIR capabilities (basic connectivity test)
-        console.log('\n🔍 Testing FHIR capabilities...');
+        console.log('\nTesting FHIR capabilities...');
         const capResult = await sendMcpRequest(serverProcess, 'tools/call', {
             name: 'fhir.capabilities',
             arguments: {}
@@ -71,21 +71,21 @@ async function testBasicFunctionality() {
             throw new Error('Expected fhirVersion in capabilities response');
         }
 
-        console.log('✅ FHIR capabilities test passed');
+        console.log('FHIR capabilities test passed');
         console.log(`   FHIR Version: ${capabilities.fhirVersion}`);
         console.log(`   Available resources: ${capabilities.resources.length}`);
 
-        console.log('\n🎉 All basic functionality tests passed!');
-        console.log('\n📊 Summary:');
-        console.log('   ✅ Server startup: OK');
-        console.log('   ✅ MCP protocol: OK');  
-        console.log('   ✅ Tools listing: OK');
-        console.log('   ✅ FHIR connectivity: OK');
-        console.log('   ✅ JSON parsing: OK');
-        console.log('   ✅ Error handling: OK');
+        console.log('\nAll basic functionality tests passed!');
+        console.log('\nSummary:');
+        console.log('   Server startup: OK');
+        console.log('   MCP protocol: OK');  
+        console.log('   Tools listing: OK');
+        console.log('   FHIR connectivity: OK');
+        console.log('   JSON parsing: OK');
+        console.log('   Error handling: OK');
 
     } catch (error) {
-        console.error('\n❌ Test failed:', error.message);
+        console.error('\nTest failed:', error.message);
         process.exit(1);
     } finally {
         serverProcess.kill();

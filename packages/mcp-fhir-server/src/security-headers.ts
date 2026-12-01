@@ -1,3 +1,7 @@
+import { isR4ResourceType } from './types/r4-resources.js';
+import { levelOf } from './types/resource-policy.js';
+import { PHILevel } from './types/phi-types.js';
+
 export interface SecurityHeadersConfig {
   enableCSP: boolean;
   enableHSTS: boolean;
@@ -7,6 +11,12 @@ export interface SecurityHeadersConfig {
   enablePermissionsPolicy: boolean;
   customHeaders?: Record<string, string>;
   healthcareCompliant?: boolean;
+  /**
+   * True only when responses are served over TLS (directly or by a trusted
+   * terminating proxy). HSTS is never emitted over plain HTTP, and `preload`
+   * is never emitted at all (it is a domain-registry decision, not a default).
+   */
+  secureTransport?: boolean;
 }
 
 export interface SecurityHeaders {
@@ -43,8 +53,8 @@ export class SecurityHeadersManager {
       headers['Content-Security-Policy'] = this.generateCSP();
     }
 
-    if (this.config.enableHSTS) {
-      headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains; preload';
+    if (this.config.enableHSTS && this.config.secureTransport === true) {
+      headers['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
     }
 
     if (this.config.enableFrameProtection) {
@@ -154,20 +164,11 @@ export class SecurityHeadersManager {
    * Add healthcare-specific security headers
    */
   private addHealthcareHeaders(headers: SecurityHeaders): void {
-    // HIPAA compliance headers
-    headers['X-Healthcare-Compliant'] = 'true';
-    
-    // Prevent caching of sensitive data
-    headers['Cache-Control'] = 'no-store, no-cache, must-revalidate, private';
+    // Prevent caching of sensitive data. Self-attesting headers (compliance or
+    // PHI-protection claims) are deliberately not emitted: a header proves nothing.
+    headers['Cache-Control'] = 'no-store';
     headers['Pragma'] = 'no-cache';
     headers['Expires'] = '0';
-    
-    // Additional privacy headers
-    headers['X-PHI-Protection'] = 'enabled';
-    headers['X-Content-Security-Audit'] = 'strict';
-    
-    // Remove server identification for security
-    headers['Server'] = 'Healthcare-API';
   }
 
   /**
@@ -177,9 +178,9 @@ export class SecurityHeadersManager {
     // Prevent MIME type confusion attacks
     headers['X-Content-Type-Options'] = 'nosniff';
     
-    // XSS Protection (for older browsers)
-    headers['X-XSS-Protection'] = '1; mode=block';
-    
+    // X-XSS-Protection is intentionally omitted: the legacy auditor is removed
+    // from browsers and `1; mode=block` can introduce XSS-filter side channels.
+
     // DNS Prefetch Control
     headers['X-DNS-Prefetch-Control'] = 'off';
     
@@ -188,40 +189,36 @@ export class SecurityHeadersManager {
     
     // Prevent Adobe Flash/Acrobat from loading
     headers['X-Permitted-Cross-Domain-Policies'] = 'none';
-    
-    // Cross-Origin Resource Sharing (CORS) headers for API
-    headers['Access-Control-Allow-Origin'] = 'null'; // Very restrictive for healthcare
-    headers['Access-Control-Allow-Credentials'] = 'false';
-    headers['Access-Control-Max-Age'] = '0';
+    // No CORS headers here: CORS is emitted only by generateCORSHeaders for an
+    // origin that is in the configured allow-list.
   }
 
   /**
-   * Generate CORS headers for API endpoints
+   * Generate CORS headers for a request.
+   *
+   * Returns an EMPTY object unless `requestOrigin` exactly matches an entry of
+   * `allowedOrigins` (case-insensitive). There is no `*` or `null` fallback and
+   * credentials are never allowed. The matched origin is echoed (never the
+   * whole list) with `Vary: Origin`.
    */
-  public generateCORSHeaders(allowedOrigins: string[] = []): SecurityHeaders {
+  public generateCORSHeaders(
+    allowedOrigins: readonly string[] = [],
+    requestOrigin?: string
+  ): SecurityHeaders {
     const headers: SecurityHeaders = {};
-
-    if (this.config.healthcareCompliant) {
-      // Very restrictive CORS for healthcare
-      headers['Access-Control-Allow-Origin'] = 'null';
-      headers['Access-Control-Allow-Credentials'] = 'false';
-      headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, OPTIONS';
-      headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Requested-With';
-      headers['Access-Control-Max-Age'] = '300'; // 5 minutes max
-    } else {
-      // Standard CORS configuration
-      if (allowedOrigins.length > 0) {
-        headers['Access-Control-Allow-Origin'] = allowedOrigins.join(', ');
-      } else {
-        headers['Access-Control-Allow-Origin'] = '*';
-      }
-      
-      headers['Access-Control-Allow-Credentials'] = 'true';
-      headers['Access-Control-Allow-Methods'] = 'GET, POST, PUT, DELETE, PATCH, OPTIONS';
-      headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Requested-With, X-HTTP-Method-Override';
-      headers['Access-Control-Max-Age'] = '3600'; // 1 hour
+    if (!requestOrigin) {
+      return headers;
+    }
+    const wanted = requestOrigin.toLowerCase();
+    if (!allowedOrigins.some((o) => o !== '*' && o.toLowerCase() === wanted)) {
+      return headers;
     }
 
+    headers['Access-Control-Allow-Origin'] = requestOrigin;
+    headers['Vary'] = 'Origin';
+    headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
+    headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization';
+    headers['Access-Control-Max-Age'] = '300';
     return headers;
   }
 
@@ -296,18 +293,15 @@ export class SecurityHeadersManager {
    * Check if endpoint handles PHI data
    */
   private isPHIEndpoint(url: string): boolean {
-    const phiResources = [
-      '/Patient',
-      '/Observation',
-      '/Condition',
-      '/MedicationRequest',
-      '/Encounter',
-      '/Procedure',
-      '/DiagnosticReport',
-      '/AllergyIntolerance'
-    ];
-
-    return phiResources.some(resource => url.includes(resource));
+    // Derived from the R4 registry: any path segment naming a resource type
+    // whose PHI level is IDENTIFIABLE or RESTRICTED. (Previously a hand-kept
+    // list of eight types, which missed the other patient-linked R4 types.)
+    const segments = url.split(/[?#]/)[0].split('/');
+    return segments.some(segment => {
+      if (!isR4ResourceType(segment)) return false;
+      const level = levelOf(segment);
+      return level === PHILevel.IDENTIFIABLE || level === PHILevel.RESTRICTED;
+    });
   }
 
   /**

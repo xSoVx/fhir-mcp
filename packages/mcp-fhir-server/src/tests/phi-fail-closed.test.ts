@@ -1,7 +1,8 @@
 import { describe, test, expect, beforeEach, afterEach } from '@jest/globals';
 import { PhiGuard, parsePhiGuardMode, PHI_GUARD_MODES } from '../security/phi-guard.js';
 import { AuditLogger, AUDIT_HASH_PATTERN } from '../security/audit-logger.js';
-import { FhirTools } from '../tools/fhir-tools.js';
+import { makeFhirTools } from './fixtures/pipeline-harness.js';
+import { buildPrincipal, StaticIdentityProvider } from '../security/identity.js';
 import { PhiGuardConfig } from '../types/config.js';
 
 /**
@@ -164,15 +165,27 @@ describe('Finding 2 - PhiGuard fails closed at construction', () => {
     expect(result.reason).toBeDefined();
   });
 
-  test('the legacy path it replaced really did leak - documents why it was removed', () => {
-    // This asserts the OLD behaviour is bad, on the still-public maskResource().
-    // It is the reason the fall-through was deleted rather than left in place:
-    // applySafeguards() filters identifiers by `system` substring, so an
-    // identifier with no system survives verbatim.
-    const guard = new PhiGuard(SAFE_CONFIG, auditLogger);
-    const legacy = guard.maskResource(patientWithCanary() as any);
+  test('the public maskResource() method and its helpers no longer exist', () => {
+    // The legacy path filtered identifiers by `system` substring, so an
+    // identifier with no system survived verbatim. It was deleted outright.
+    const guard = new PhiGuard(SAFE_CONFIG, auditLogger) as unknown as Record<string, unknown>;
 
-    expect(JSON.stringify(legacy)).toContain(CANARY);
+    for (const name of ['maskResource', 'removeField', 'maskField', 'applySafeguards', 'maskName', 'maskAddress']) {
+      expect(guard[name]).toBeUndefined();
+    }
+  });
+
+  test('a NONE-level resource still goes through the masking engine', async () => {
+    const guard = new PhiGuard(SAFE_CONFIG, auditLogger);
+    const plain = await guard.authorizeAndMaskResource(
+      { resourceType: 'ValueSet', id: 'vs-2', status: 'active', note: CANARY } as any,
+      undefined,
+      'read',
+      's3'
+    );
+    expect(plain.authorized).toBe(true);
+    expect(plain.maskedResource).toBeDefined();
+    expect(JSON.stringify(plain.maskedResource)).not.toContain(CANARY);
   });
 });
 
@@ -182,6 +195,15 @@ describe('Finding 7 - failures are logged as a class, never as a payload', () =>
   afterEach(() => {
     recorder.restore();
   });
+
+  const CONNECTION = { connectionId: 'conn-test-1' };
+
+  /** A verified read-only principal; the gate denies anonymous callers. */
+  function readerIdentity() {
+    return new StaticIdentityProvider(
+      buildPrincipal('svc-test', 'system/*.read', 'configured-service-identity', 'test')
+    );
+  }
 
   function fakeSecurityMiddleware() {
     return {
@@ -207,11 +229,12 @@ describe('Finding 7 - failures are logged as a class, never as a payload', () =>
       })
     };
 
-    return new FhirTools(
+    return makeFhirTools(
       fhirProvider as any,
       throwingGuard as any,
       auditLogger,
-      fakeSecurityMiddleware() as any
+      fakeSecurityMiddleware() as any,
+      readerIdentity()
     );
   }
 
@@ -224,7 +247,7 @@ describe('Finding 7 - failures are logged as a class, never as a payload', () =>
     console.warn('recorder-liveness-sentinel');
     expect(recorder.combined).toContain('recorder-liveness-sentinel');
 
-    const response = await tools.handleSearch({ resourceType: 'Patient' });
+    const response = await tools.handleSearch({ resourceType: 'Patient' }, CONNECTION);
     recorder.restore();
 
     // Prove the failure path actually executed. Without this the negative
@@ -249,15 +272,14 @@ describe('Finding 7 - failures are logged as a class, never as a payload', () =>
     const auditLogger = new CapturingAuditLogger();
     const tools = toolsWithThrowingGuard(auditLogger);
 
-    const response = await tools.handleSearch({ resourceType: 'Patient' });
+    const response = await tools.handleSearch({ resourceType: 'Patient' }, CONNECTION);
     const result = JSON.parse(response.content[0].text);
 
     expect(result.suppressedCount).toBe(1);
     expect(result.returned).toBe(0);
     expect(result.entries).toHaveLength(0);
-    // total still reflects what the server said, so the omission is visible
-    // as the gap between total and returned.
-    expect(result.total).toBe(1);
+    // total would include the suppressed entry, so it is omitted (M-11).
+    expect(result).not.toHaveProperty('total');
   });
 
   test('counts policy denials in suppressedCount too', async () => {
@@ -275,14 +297,15 @@ describe('Finding 7 - failures are logged as a class, never as a payload', () =>
         link: []
       })
     };
-    const tools = new FhirTools(
+    const tools = makeFhirTools(
       fhirProvider as any,
       denyingGuard as any,
       auditLogger,
-      fakeSecurityMiddleware() as any
+      fakeSecurityMiddleware() as any,
+      readerIdentity()
     );
 
-    const response = await tools.handleSearch({ resourceType: 'Patient' });
+    const response = await tools.handleSearch({ resourceType: 'Patient' }, CONNECTION);
     const result = JSON.parse(response.content[0].text);
 
     expect(result.suppressedCount).toBe(2);
@@ -351,8 +374,8 @@ describe('Finding 7 - the audit sink itself does not become a PHI store', () => 
     // The original: AuditLogger.hashIdentifier computed
     // sha256(value).substring(0, 16) beneath a docstring calling itself "not a
     // reversible identifier on its own". A live patient id was recovered from a
-    // real audit line by direct comparison -- the logged 05ed50b66d21a25a is
-    // sha256('137230016')[0..15], exactly. LEGACY_UNSALTED_SHA256 computes that
+    // real audit line by direct comparison -- the logged <16-hex-prefix> is
+    // sha256('000000018')[0..15], exactly. LEGACY_UNSALTED_SHA256 computes that
     // same construction over the canary (fixtures/canary.ts, where it is
     // documented as "equivalent to publishing the ID"), so comparing against it
     // reproduces the attack rather than a description of it.
@@ -424,9 +447,21 @@ describe('Finding 7 - the audit sink itself does not become a PHI store', () => 
 
     const offenders: string[] = [];
 
+    // Recursive since task 16.7: the masking passes and the audit parts live in
+    // subdirectories of src/security, and a flat read would silently stop
+    // scanning them. Paths are relative to the directory, e.g. `audit/sink.ts`.
+    const listTs = (base: string, prefix = ''): string[] =>
+      readdirSync(base, { withFileTypes: true }).flatMap(entry =>
+        entry.isDirectory()
+          ? listTs(join(base, entry.name), prefix + entry.name + '/')
+          : entry.name.endsWith('.ts')
+            ? [prefix + entry.name]
+            : []
+      );
+
     for (const dir of ['tools', 'security']) {
       const base = join(srcRoot as string, dir);
-      for (const file of readdirSync(base).filter(f => f.endsWith('.ts'))) {
+      for (const file of listTs(base)) {
         const src = readFileSync(join(base, file), 'utf8');
         src.split('\n').forEach((line, i) => {
           if (!/console\.(log|warn|error|info|debug)\s*\(/.test(line)) return;
@@ -435,8 +470,9 @@ describe('Finding 7 - the audit sink itself does not become a PHI store', () => 
           // single private emit(line: string) -- the sink moved off stdout,
           // because stdout is this server's JSON-RPC channel -- so the
           // exemption follows it rather than being pinned to one expression.
-          if (file === 'audit-logger.ts' && /console\.\w+\(line\)/.test(line)) return;
-          if (file === 'audit-logger.ts' && line.includes('JSON.stringify(auditEvent)')) return;
+          // Since task 16.7 that sink is audit/sink.ts.
+          if (file === 'audit/sink.ts' && /console\.\w+\(line\)/.test(line)) return;
+          if (file === 'audit/sink.ts' && line.includes('JSON.stringify(auditEvent)')) return;
           // Strip the `console.<method>` token before looking for payload
           // words. Otherwise `console.error(anything)` matches /\berror\b/ on
           // its own method name, so every console.error in these directories is

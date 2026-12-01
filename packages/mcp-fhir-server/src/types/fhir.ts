@@ -30,7 +30,7 @@ export interface FhirCapabilityStatement {
     mode: string;
     resource?: Array<{
       type: string;
-      interaction: Array<{
+      interaction?: Array<{
         code: string;
       }>;
     }>;

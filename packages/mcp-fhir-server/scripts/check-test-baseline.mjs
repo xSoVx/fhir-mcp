@@ -68,6 +68,7 @@ const run = spawnSync(
   [
     '--experimental-vm-modules',
     jestBin,
+    '--coverage',
     '--json',
     `--outputFile=${reportPath}`,
     ...process.argv.slice(2)
@@ -175,6 +176,17 @@ if (vanished.length > 0) {
   console.error(
     '\n  A quarantined test was renamed or deleted. If that was deliberate, ' +
       'remove\n  the manifest entry. If not, a test has gone missing.'
+  );
+}
+
+// --- Rule 4: jest itself must be green (coverage thresholds, load errors) -----
+// With no known failures, a non-zero jest exit that is not explained by a test
+// failure means a coverage threshold was missed.
+if (run.status !== 0 && unexpected.length === 0 && actualFailures.size === 0) {
+  ok = false;
+  console.error(
+    `\n[test-baseline] jest exited with status ${run.status} although no test failed. ` +
+      'A coverage threshold in jest.config.js was probably not met.'
   );
 }
 

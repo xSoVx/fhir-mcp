@@ -5,19 +5,42 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] — `integration/phase2`
+## [Unreleased]
 
-PHI remediation lanes A-I, merged onto `integration/phase2` (35 commits ahead of `master`). No version number or release date is assigned: this branch is unreleased.
+### Changed
 
-**Unresolved: the project has three disagreeing version numbers.** Nothing here invents a fourth; this is recorded so it gets decided rather than guessed.
+- Task 16.5 (F10): typed denial reasons. One exhaustive `DenialReason` union and one reason-to-text table live in `src/security/denial-reasons.ts`. Client texts: `Access denied` for identity, permission, audit-off, unknown-tool, `phi_denied`, `ip_blocked`, compliance and gate failures; `Invalid arguments` for schema failures; and the new `Rate limit exceeded, retry later` for `rate_limited` and `suspicious_activity`, with no counters, retry-after value or key. The rate-limit text goes only to a caller that already passed identity and permission, so throttling cannot probe grants. `RateLimiter` and `SecurityMiddleware` now return typed codes (`rate_limited`, `suspicious_activity`, `ip_blocked`, `compliance_violation`, `security_check_failed`) instead of upper-case strings such as `RATE_LIMIT_EXCEEDED`. The PHI-guard denial in reply shaping uses `phi_denied` and the fixed `Access denied`; the former `Access denied: <engine reason>` text is gone, and a reply hook that withholds a result returns a reason, not text. `permission_mismatch` is not a reason (it cannot occur since 16.4). Because the middleware also returns codes, the old `HEALTHCARE_COMPLIANCE_VIOLATION` string no longer reaches clients: an unconfigured principal is answered `Access denied` (audit reason `no_principal`). Audit records carry the reason code. End-to-end check L10 covers the 11th rapid read on one connection.
+- Task 16.1 (F3, F4): one resource policy and one authorization authority. `src/types/resource-policy.ts` is now the only reader of the per-type PHI matrix and exports `levelOf`, `isWritable` and `requiredReadGrant`; the classifier (two sites), masking engine, `fhir-tools.ts`, audit logger, gate and security headers use them. `RESOURCE_PHI_MATRIX` is no longer exported from `phi-types.ts`. Unknown, non-string and prototype names still resolve to `RESTRICTED`. A characterization test pins every allow and deny outcome across all 146 types.
+- `PHIAuthorizationEngine` no longer grants access through the `admin` and `clinician` roles, `phiAccessLevel`, or the `patient:*` and `admin:*` permissions. It recognises only `patient:read` and `restricted:read`, the grants the gate issues. No production path used the removed routes (a configured Principal always has `roles: []` and no PHI level). `User.phiAccessLevel` is removed from the type.
+- Task 16.8 (F9): dead emergency code removed. `SecurityContext.isEmergencyAccess`, its compliance check, the `emergency_access_attempt` audit event and the off-hours exemption keyed on it are gone from `SecurityMiddleware`. The `emergency` rate-limit bucket and its operation-name selection are gone from `RateLimiter`, and `emergencyAccess` is gone from the audit key allow-list. Nothing in production set the flag. An operation whose name contains `emergency` now uses the `default` bucket (100 / min) instead of a 5 / min bucket. Off-hours IDENTIFIABLE access is still flagged, never blocked. There are now five built-in buckets plus `phi_strict`, and the docs say so.
 
-| Source | Value |
-|---|---|
-| `package.json` (root), `packages/mcp-fhir-server`, `packages/examples/http-bridge` | `1.0.0` |
-| The version the server reports at runtime -- hardcoded in `src/index.ts:120`, `src/index.ts:234` and `src/http.ts:149`, and written into the `server.startup` audit record | `0.1.0` |
-| The only tagged entry in this file | `0.1.0` (2025-01-12) |
+- Task 16.7 (F7, F8): large modules split, no behaviour change. `src/security/phi-masking-engine.ts` (1798 lines) is now a 234-line facade over `src/security/masking/` (one module and one rule table per pass: extensions, bare references and identifier shapes, free text, references and logical ids, Safe Harbor, nested resources, id-shaped strings, plus rule application and resolution, pseudonym derivation and deep clone). The pass order is one table, `MASKING_PASSES`, pinned by `masking-pass-order.test.ts`. `src/security/audit-logger.ts` (821 lines) is now a 197-line `AuditLogger` facade over `src/security/audit/` (`record-shaping.ts`, `key-chain.ts`, `sink.ts`). Import paths, constructors, method signatures and every export of both old modules are unchanged. The `console.*` allow-list moved from `security/audit-logger.ts` to `security/audit/sink.ts`; the `process.env` allow-list names `audit/key-chain.ts` and `audit/sink.ts`.
+- Task 16.7 (F8): the security-header manager moved from `src/security/security-headers.ts` to `src/security-headers.ts`, next to `http-listener.ts`. `SecurityMiddleware` no longer owns or imports it: `SecurityMiddlewareConfig.enableSecurityHeaders` and `securityHeaderOverrides`, `SecurityResult.headers` and `getStats().securityHeaders` are removed. Nothing on the wire changes (the listener already built its own headers; the middleware's copy was never sent).
+- Test fix (16.7): `schemas.search-params.property.test.ts` no longer fails on rare seeds. The old assertion treated a short generated key such as `d ` or `ed s` as echoed because it is a substring of the fixed rejection text; it now proves the message set is identical for every malformed key, plus a long-unique-key check.
+- Task 16.6 (F5): one validation system. Every argument rule of the Joi-based `InputValidator` now lives in the zod schemas in `src/tools/schemas.ts` (search-parameter keys and value bounds, `_count` at most 1000, `_include`/`_revinclude`/`_has`/`_filter` rejected unless `allowAdvancedSearchParams`, the element-name rule, id and R4 resource-type rules, and for writes the type equality and write allow-list). Body size (1 MiB) and depth (32) are checked before parsing by `checkBodyLimits` (`src/tools/body-limits.ts`). `InputValidator` (`src/security/input-validator.ts`) is deleted and `joi` is removed from `@fhir-mcp/server` (the http-bridge example keeps its own dependency). `SecurityMiddleware` no longer validates input: `enableInputValidation`, `SecurityResult.validatedInput`, the `requestData` parameter of `processRequest` and `getStats().inputValidation` are removed, and the `security.input_validation_failed` audit record is no longer emitted; schema failures are `security.gate_denied` records with the reason codes `invalid_arguments`, `resource_type_missing`, `resource_type_mismatch` and `resource_type_not_allowed`. The client reply stays the fixed `Invalid arguments`. `isValidElementParam` now has one definition (`providers/url-safety.ts`). The published `tools/list` schemas gain the numeric and pattern bounds the schemas enforce (`count` is an integer from 1 to 1000; `sort`, `elements` entries and `id` carry patterns). The restricted-read grant is now checked before the arguments are parsed, so a name that is not an R4 type is refused with `Access denied` when the caller lacks `restricted:read`, and with `Invalid arguments` when it has it.
 
-The runtime value is the one that reaches MCP clients in the server identification handshake and the one that lands in audit records, so an audit trail on this branch currently attributes its entries to `0.1.0`. Whoever cuts the next release should pick a number, set it in one place, and have the other two read it.
+### Added
+
+- All 146 FHIR R4 (4.0.1) resource types are readable and searchable. One module, `src/types/r4-resources.ts`, lists them with category and PHI level; the input allow-list, the per-type PHI level (through `resource-policy.ts`), the gate's write check and the PHI-endpoint header check derive from it. Names outside R4 are still rejected and still classify `RESTRICTED`. The official list has 146 concrete types (148 codes less the abstract `Resource` and `DomainResource`), not 145.
+- `DocumentReference` is reachable (it was `IDENTIFIABLE` but rejected by the old 20-name allow-list). Its attachment masking is now tested. End-to-end check L9 was inverted accordingly.
+
+### Changed
+
+- `Media` moved from `RESTRICTED` to `IDENTIFIABLE`; no other previously classified type changed level. `List`, `Composition` and `Group` are `IDENTIFIABLE`; `AuditEvent`, `Basic`, `Linkage`, `Parameters` and `Subscription` are `RESTRICTED`; see docs/SECURITY.md.
+- `fhir.create` and `fhir.update` are NOT widened: they stay limited to the original 20 types (other R4 types are refused with `resource_type_not_allowed`).
+- The per-type level table is frozen and null-prototype, so a `resourceType` of `constructor` or `toString` can no longer satisfy a `matrix[type] || RESTRICTED` lookup with an inherited function. (It now lives in `resource-policy.ts` behind `levelOf`.)
+
+### Security
+
+- Masking now removes any string `data` (Attachment, Binary, Signature; not SampledData) and any nested Narrative at any depth, instead of only at the paths listed in `GLOBAL_ATTACHMENT_MASKING_RULES`. `issue[].diagnostics` and `header` / `channel.header` are removed globally.
+
+## [1.0.0] - 2026-11-26
+
+PHI remediation lanes A-I, plus the registry-publish remediation. The version is single-sourced: the server reads `version` from its own `package.json` (`src/version.ts`) for the MCP `initialize` handshake and the `server.startup` audit record, so it always agrees with `server.json` and the npm package. The previously hardcoded `0.1.0` is gone.
+
+### Audit field validation
+
+- The audit logger accepts an `error` field only when it matches `^[A-Za-z][A-Za-z0-9_.:-]{0,63}$`; any other value is replaced by the placeholder `UnknownError` rather than written to the log. Call sites pass `AuditLogger.errorClass(error)` instead of `error.message`.
 
 ### Breaking
 
@@ -84,7 +107,7 @@ The runtime value is the one that reaches MCP clients in the server identificati
 
 4. `phi-classifier.ts:109-110` sets `hasDirectIdentifiers` on `id` **or** `identifier`, making `PHILevel.MINIMAL` unreachable. Three tests are quarantined pending the design decision, not because they are unfixable. Narrowing the rule reduces protection; keeping it means `MINIMAL` is dead code and the tests should expect `identifiable`.
 
-Unverified: `DocumentReference` is `IDENTIFIABLE` in the PHI matrix and carries masking rules, but is absent from `InputValidator.isValidResourceType`'s allowlist, so it is unreachable through the tool surface. Nothing in the repository records whether that is intentional.
+Resolved in Unreleased: `DocumentReference` is now served together with every other R4 resource type.
 
 ## [0.1.0] - 2025-01-12
 

@@ -89,3 +89,6 @@ playwright-report/
 *.err.txt
 *.out.txt
 _testout.txt
+
+# Private local assistant settings
+.claude/settings.local.json

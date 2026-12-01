@@ -1,0 +1,11 @@
+{
+  "description": "Anonymous caller (no user) asks for an IDENTIFIABLE Patient carrying the canary. Through PhiGuard in safe mode the call must be DENIED with no resource at all. The expected file records the denial; a canary in the output, or an authorized call, is a regression.",
+  "path": "guard",
+  "user": "none",
+  "mode": "safe",
+  "expect": "denied",
+  "surfaces": [
+    "identifier",
+    "text.div"
+  ]
+}

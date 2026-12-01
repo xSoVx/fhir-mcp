@@ -1,6 +1,6 @@
 # FHIR-MCP Quick Start Guide
 
-FHIR-MCP is an MCP (Model Context Protocol) server that lets LLMs access FHIR servers and HL7 terminology services behind a PHI de-identification layer with audit logging.
+FHIR-MCP is an MCP (Model Context Protocol) server that lets LLMs access FHIR servers and HL7 terminology services behind a PHI masking layer (pseudonymised output, not de-identified) with audit logging.
 
 > **Two things will trip you up on first run.** Read [Identity is required](#identity-is-required-for-phi) and [Build before you run](#build-before-you-run) before anything else. On Windows, also read [Windows shell note](#windows-shell-note) — the documented `npm run start:http` command does not work in PowerShell.
 
@@ -38,11 +38,13 @@ FHIR-MCP is an MCP (Model Context Protocol) server that lets LLMs access FHIR se
 
 ## Identity is required for PHI
 
-Since the lane-H identity work, **the server denies every IDENTIFIABLE or RESTRICTED read unless a caller principal is configured**. You will get:
+Since the lane-H identity work, **the server denies every IDENTIFIABLE or RESTRICTED read unless a caller principal is configured**. You will get the one fixed denial text:
 
 ```
-Read access denied: HEALTHCARE_COMPLIANCE_VIOLATION
+Access denied
 ```
+
+The reason (`no_principal`) goes to the audit record only. Rate limiting is different: a caller that is identified and permitted, and then throttled, gets `Rate limit exceeded, retry later`. An unidentified caller never sees that text.
 
 This is deliberate and fail-closed. Before identity was wired, the tool layer supplied no `userId`, so every IDENTIFIABLE resource was suppressed *before* masking — the masking engine never ran in production while the docs said it did. The fix makes the denial explicit rather than accidental.
 
@@ -60,7 +62,7 @@ export MCP_SERVICE_PRINCIPAL_ID="svc-quickstart"
 export MCP_SERVICE_PRINCIPAL_SCOPES="system/*.read"
 ```
 
-Valid scopes are a closed set: `patient/*.read`, `user/*.read`, `system/*.read`, `patient/*.write`, `user/*.write`, `system/*.write`, `x-restricted/*.read`. Anything else is a **startup error**, not a downgrade. See [SECURITY.md](SECURITY.md) for the full grant table.
+Valid scopes are a closed set: `system/*.read`, `system/*.write`, `x-restricted/*.read`. `patient/*` and `user/*` scopes are rejected. Anything else is a **startup error**, not a downgrade. See [SECURITY.md](SECURITY.md) for the full grant table.
 
 Without a principal, `fhir.capabilities` and the terminology tools still work — it is PHI-bearing reads that are denied.
 
@@ -86,9 +88,9 @@ node dist/http.js
 
 ```powershell
 # PowerShell
-$env:FHIR_BASE_URL = "https://hapi.fhir.org/baseR4"
-$env:FHIR_TOKEN = "your-bearer-token-here"          # optional, sent to the FHIR server
-$env:TERMINOLOGY_BASE_URL = "https://tx.fhir.org/r4"
+$env:FHIR_BASE_URL = "https://your-fhir-server.example.org/fhir"   # required; or FHIR_ALLOW_PUBLIC_DEMO=true for the public demo
+$env:FHIR_TOKEN = "your-bearer-token-here"          # optional; exits if FHIR_BASE_URL is the public default
+$env:TERMINOLOGY_BASE_URL = "https://tx.fhir.org/r4"   # public default; omit TERMINOLOGY_TOKEN with it
 $env:TERMINOLOGY_TOKEN = "your-terminology-token"   # optional
 $env:PHI_MODE = "safe"                              # or "trusted"
 $env:ENABLE_AUDIT = "true"
@@ -98,9 +100,9 @@ $env:MCP_SERVICE_PRINCIPAL_SCOPES = "system/*.read"
 
 ```bash
 # bash
-export FHIR_BASE_URL="https://hapi.fhir.org/baseR4"
+export FHIR_BASE_URL="https://your-fhir-server.example.org/fhir"   # required; or FHIR_ALLOW_PUBLIC_DEMO=true for the public demo
 export FHIR_TOKEN="your-bearer-token-here"          # optional
-export TERMINOLOGY_BASE_URL="https://tx.fhir.org/r4"
+export TERMINOLOGY_BASE_URL="https://tx.fhir.org/r4"   # public default; omit TERMINOLOGY_TOKEN with it
 export TERMINOLOGY_TOKEN="your-terminology-token"   # optional
 export PHI_MODE="safe"
 export ENABLE_AUDIT="true"
@@ -108,7 +110,8 @@ export MCP_SERVICE_PRINCIPAL_ID="svc-quickstart"
 export MCP_SERVICE_PRINCIPAL_SCOPES="system/*.read"
 ```
 
-`PHI_MODE` accepts only `safe` or `trusted`; anything else is a startup error. `ENABLE_AUDIT` is on unless set to exactly `"false"`.
+`FHIR_BASE_URL` is required: with it unset the server exits unless `FHIR_ALLOW_PUBLIC_DEMO=true`. It also exits when a token is paired with a built-in default URL, when a base URL embeds credentials, or when it uses `http:` on a non-loopback host without `ALLOW_INSECURE_UPSTREAM=true`. The startup banner prints origin and path only.
+`PHI_MODE` accepts only `safe` or `trusted`; anything else is a startup error. `trusted` disables PHI masking and authorization and also requires `PHI_TRUSTED_MODE_ACK=true`, or the server exits (see `docs/SECURITY.md`). `ENABLE_AUDIT` is on unless set to exactly `"false"`.
 
 The full variable table, including which variables are read only by the HTTP bridge example, is in the main [README](../README.md#configuration).
 
@@ -131,11 +134,12 @@ cd packages/mcp-fhir-server
 npm run build
 $env:MCP_TRANSPORT = "http"
 $env:PORT = "8080"
-$env:AUTH_TOKEN = "<long random secret>"
+$env:AUTH_TOKEN = "<random secret, at least 32 characters>"
+# Optional: $env:HOST = "127.0.0.1" (default); $env:ALLOWED_HOSTS / $env:ALLOWED_ORIGINS for gateways and browsers
 node dist/http.js
 ```
 
-**If `AUTH_TOKEN` is unset the bridge is open** — it accepts unauthenticated requests. It binds no principal in that case, so PHI stays denied, but set the token anyway for anything beyond a local experiment.
+The server **exits at startup** if `AUTH_TOKEN` is unset or shorter than 32 characters. It listens on `127.0.0.1` unless you set `HOST`. For a throwaway local experiment only, `ALLOW_UNAUTHENTICATED_HTTP=true` starts it without a token; it then accepts unauthenticated requests (no principal is bound, so PHI stays denied).
 
 ### Option 3 — HTTP bridge (web applications)
 
@@ -168,7 +172,7 @@ npm start
 - **`terminology.expand`** — expand a ValueSet
 - **`terminology.translate`** — translate codes between systems
 
-`resourceType` is checked against an allowlist of 20 types. Note that **`DocumentReference` is not on it**, so requests for it are rejected at validation even though the PHI layer has masking rules for it. See [SECURITY.md](SECURITY.md#limitation-documentreference-is-unreachable).
+`resourceType` must be a FHIR R4 resource type (146 are served, each with a PHI level). `fhir.create` and `fhir.update` accept only the 20 types they always did. See [SECURITY.md](SECURITY.md#resource-coverage-and-policy).
 
 ## Quick Examples
 
@@ -255,7 +259,7 @@ This is intentional unlinkability, but it means **any client that caches or stor
 
 ### Known gaps
 
-Free text on Condition, MedicationRequest, Procedure, CarePlan and DiagnosticReport was previously unmasked. Free-text elements (`note[].text`, `code.text`, `dosageInstruction[].text`, `report[].display`, `description`, `presentedForm[].title`) are now covered by a global rule set applied to every resource type. See [SECURITY.md](SECURITY.md#known-open-security-issues).
+Free text on Condition, MedicationRequest, Procedure, CarePlan and DiagnosticReport was previously unmasked. Free-text elements (`note[].text`, `code.text`, `dosageInstruction[].text`, `report[].display`, `description`, `presentedForm[].title`) are now covered by a global rule set applied to every resource type. The output is pseudonymised, not de-identified. See [SECURITY.md](SECURITY.md#security-issues-found-by-the-live-audit).
 
 ## Audit Logging
 
@@ -263,7 +267,7 @@ Every operation is logged with a timestamp, trace ID, operation type, success/fa
 
 Records go to **stderr** by default, because stdout is the MCP protocol channel. Set `AUDIT_SINK=stdout` if you are already scraping stdout.
 
-Metadata passes a structural allowlist — an unanticipated key is dropped rather than published. The `resourceIdHash` field in audit records is a keyed HMAC-SHA256 (`AH_` prefix); an earlier revision used an unsalted truncated SHA-256 that was reversible. See [SECURITY.md](SECURITY.md#1-resourceidhash-is-reversible--live-phi-exposure).
+Metadata passes a structural allowlist — an unanticipated key is dropped rather than published. The `resourceIdHash` field in audit records is a keyed HMAC-SHA256 (`AH_` prefix); an earlier revision used an unsalted truncated SHA-256 that was reversible. See [SECURITY.md](SECURITY.md#1-resourceidhash-was-reversible---fixed).
 
 ## Testing
 
@@ -271,8 +275,8 @@ Metadata passes a structural allowlist — an unanticipated key is dropped rathe
 npm run build                 # first — the suite runs against src/, deployment uses dist/
 
 cd packages/mcp-fhir-server
-npm test                      # jest: 250/258 pass, 8 known failures on this branch
-npm run test:gate             # jest + baseline enforcement (exits 0 with the 8 known failures)
+npm test                      # jest; the gate expects zero failing tests
+npm run test:gate             # jest + baseline enforcement (the baseline lists no known failures)
 npm run typecheck
 npm run lint
 ```
@@ -293,7 +297,7 @@ curl -s http://localhost:3001/health
 curl -s http://localhost:3001/tools
 ```
 
-These run against public HAPI FHIR and HL7 terminology servers. The 8 known failures and their reasoning are in `packages/mcp-fhir-server/test-baseline.json` and summarised in [QA-REPORT.md](QA-REPORT.md).
+These run against public HAPI FHIR and HL7 terminology servers. The baseline policy is in `packages/mcp-fhir-server/test-baseline.json` and summarised in [QA-REPORT.md](QA-REPORT.md).
 
 ## Using with Claude
 
@@ -342,7 +346,8 @@ const capabilities = await response.json();
 
 | Symptom | Cause |
 |---|---|
-| `Access denied: HEALTHCARE_COMPLIANCE_VIOLATION` on every Patient read | No `MCP_SERVICE_PRINCIPAL_ID` configured. This is the expected fail-closed behaviour. |
+| `Access denied` on every Patient read | No `MCP_SERVICE_PRINCIPAL_ID` configured (audit reason `no_principal`). This is the expected fail-closed behaviour. |
+| `Rate limit exceeded, retry later` | The connection passed the per-minute limit or the burst check. Wait and retry. The text carries no counters or retry-after value. |
 | Server starts then exits with a config error | An unrecognised scope in `MCP_SERVICE_PRINCIPAL_SCOPES`, or a `PHI_MODE` other than `safe`/`trusted`. Strict parsing is deliberate. |
 | `MCP_TRANSPORT=http : The term ... is not recognized` | PowerShell cannot use POSIX env-prefix syntax. See [Windows shell note](#windows-shell-note). |
 | `Cannot find module '.../dist/index.js'` | `npm run build` not run. `dist/` is gitignored. |

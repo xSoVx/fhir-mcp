@@ -2,13 +2,20 @@ import { expect } from '@jest/globals';
 import { PhiGuard } from '../../security/phi-guard.js';
 import { PHIAuthorizationEngine } from '../../security/phi-authorization-engine.js';
 import { AuditLogger } from '../../security/audit-logger.js';
-import { PHILevel, type User, type PHIProtectionConfig } from '../../types/phi-types.js';
+import { type User, type PHIProtectionConfig } from '../../types/phi-types.js';
 import { serialise } from './canary.js';
 
 /**
  * Shared masking harness for the canary suite and the golden corpus.
  *
  * Its whole job is to make a canary assertion impossible to pass vacuously.
+ *
+ * The golden corpus records NO LEAK: every `canaryLeaks` flag in every
+ * expected.json is `false`, and any `true` is a REGRESSION, not a state to
+ * record. Corpus cases run through `maskViaGuard` in safe mode, the production
+ * path. `maskViaEngine` remains for isolating rule failures from authorization
+ * failures; the "ON MASTER" history in its comment describes a state that no
+ * longer exists.
  */
 
 export interface MaskingOutcome {
@@ -73,24 +80,22 @@ export function expectNotLeaked(
   }
 }
 
-/** A clinician with patient-level access. */
+/** A principal holding only the gate's patient:read grant (no roles, no PHI level). */
 export function clinician(): User {
   return {
     id: 'clinician-canary',
-    roles: ['clinician'],
-    permissions: ['patient:read'],
-    phiAccessLevel: PHILevel.IDENTIFIABLE
-  } as User;
+    roles: [],
+    permissions: ['patient:read']
+  };
 }
 
-/** A user cleared for RESTRICTED resources as well. */
+/** A principal holding both read grants the gate can issue. */
 export function restrictedAccessUser(): User {
   return {
-    id: 'admin-canary',
-    roles: ['admin'],
-    permissions: ['patient:*', 'restricted:read'],
-    phiAccessLevel: PHILevel.RESTRICTED
-  } as User;
+    id: 'restricted-canary',
+    roles: [],
+    permissions: ['patient:read', 'restricted:read']
+  };
 }
 
 /**
@@ -162,7 +167,6 @@ export async function maskViaEngine(
     enabled: true,
     mode: options.mode ?? 'strict',
     allowEmergencyAccess: false,
-    emergencyAccessDurationMinutes: 30,
     auditAllAccess: false,
     defaultMaskingRules: [],
     resourceOverrides: {}

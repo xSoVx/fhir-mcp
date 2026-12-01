@@ -1,184 +1,91 @@
-import { Tool } from '@modelcontextprotocol/sdk/types.js';
-import { TerminologyProvider } from '../providers/terminology-provider.js';
-import { AuditLogger } from '../security/audit-logger.js';
-import { 
-  TerminologyExpandSchema, 
-  TerminologyLookupSchema, 
-  TerminologyTranslateSchema 
+import type { TerminologyLookup, TerminologyTranslate } from '../types/fhir.js';
+import type { ExecutorContext } from './tool-types.js';
+import type {
+  TerminologyExpandInput,
+  TerminologyLookupInput,
+  TerminologyTranslateInput
 } from './schemas.js';
 
-export class TerminologyTools {
-  constructor(
-    private terminologyProvider: TerminologyProvider,
-    private auditLogger: AuditLogger
-  ) {}
+/**
+ * Terminology tool executors (task 16.4, invariant S1): call upstream and
+ * return data. Gate, rate limit, reply shaping and audit run in the pipeline
+ * runner. This module imports no gate, PHI guard or audit logger.
+ */
 
-  getExpandTool(): Tool {
-    return {
-      name: 'terminology.expand',
-      description: 'Expand a ValueSet to get contained codes',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          url: {
-            type: 'string',
-            description: 'ValueSet canonical URL'
-          },
-          id: {
-            type: 'string',
-            description: 'ValueSet identifier'
-          },
-          filter: {
-            type: 'string',
-            description: 'Filter text for expansion'
-          },
-          count: {
-            type: 'number',
-            description: 'Maximum number of codes to return'
-          },
-          offset: {
-            type: 'number',
-            description: 'Offset for pagination'
-          }
-        }
-      }
-    };
-  }
+/** Fixed, PHI-safe projection of a ValueSet $expand response. */
+export interface ExpandProjection {
+  url?: string;
+  version?: string;
+  /** 0 when the expansion has no `contains`; never throws. */
+  total: number;
+  contains: Array<{ system?: string; code?: string; display?: string }>;
+}
 
-  getLookupTool(): Tool {
-    return {
-      name: 'terminology.lookup',
-      description: 'Look up properties and display for a code in a CodeSystem',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          system: {
-            type: 'string',
-            description: 'CodeSystem URI'
-          },
-          code: {
-            type: 'string',
-            description: 'Code to look up'
-          }
-        },
-        required: ['system', 'code']
-      }
-    };
-  }
+const optionalString = (value: unknown): string | undefined =>
+  typeof value === 'string' ? value : undefined;
 
-  getTranslateTool(): Tool {
-    return {
-      name: 'terminology.translate',
-      description: 'Translate a code from one system to another using ConceptMap',
-      inputSchema: {
-        type: 'object',
-        properties: {
-          code: {
-            type: 'string',
-            description: 'Source code'
-          },
-          system: {
-            type: 'string',
-            description: 'Source CodeSystem URI'
-          },
-          targetSystem: {
-            type: 'string',
-            description: 'Target CodeSystem URI'
-          },
-          conceptMapUrlOrId: {
-            type: 'string',
-            description: 'ConceptMap URL or identifier'
-          }
-        },
-        required: ['code', 'system']
-      }
-    };
-  }
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
 
-  async handleExpand(args: any): Promise<any> {
-    try {
-      const input = TerminologyExpandSchema.parse(args);
-      const expansion = await this.terminologyProvider.expand(
-        input.url,
-        input.id,
-        input.filter,
-        input.count,
-        input.offset
-      );
+/**
+ * Build the fixed expansion projection. Only url, version, total and
+ * contains[].system/code/display are copied; every other field is dropped.
+ */
+export function projectExpansion(valueSet: unknown): ExpandProjection {
+  const root = isRecord(valueSet) ? valueSet : {};
+  const expansion = isRecord(root.expansion) ? root.expansion : {};
+  const rawContains = Array.isArray(expansion.contains) ? expansion.contains : undefined;
 
-      this.auditLogger.logTerminologyOperation('expand', true, undefined, {
-        url: input.url,
-        filter: input.filter,
-        resultCount: expansion.expansion.contains.length
-      });
+  const contains = (rawContains ?? []).filter(isRecord).map(entry => {
+    const item: { system?: string; code?: string; display?: string } = {};
+    const system = optionalString(entry.system);
+    const code = optionalString(entry.code);
+    const display = optionalString(entry.display);
+    if (system !== undefined) item.system = system;
+    if (code !== undefined) item.code = code;
+    if (display !== undefined) item.display = display;
+    return item;
+  });
 
-      return {
-        content: [{ type: 'text', text: JSON.stringify(expansion, null, 2) }]
-      };
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      this.auditLogger.logTerminologyOperation('expand', false, errorMessage);
-      
-      return {
-        content: [{ type: 'text', text: `Error expanding ValueSet: ${errorMessage}` }],
-        isError: true
-      };
-    }
-  }
+  const projection: ExpandProjection = {
+    total: rawContains === undefined
+      ? 0
+      : typeof expansion.total === 'number' && Number.isFinite(expansion.total)
+        ? expansion.total
+        : contains.length,
+    contains
+  };
+  const url = optionalString(root.url);
+  const version = optionalString(root.version);
+  if (url !== undefined) projection.url = url;
+  if (version !== undefined) projection.version = version;
+  return projection;
+}
 
-  async handleLookup(args: any): Promise<any> {
-    try {
-      const input = TerminologyLookupSchema.parse(args);
-      const lookup = await this.terminologyProvider.lookup(input.system, input.code);
+/** Call upstream, return the fixed projection (task 16.4: no gate, guard or audit here). */
+export async function executeExpand(input: TerminologyExpandInput, ctx: ExecutorContext): Promise<ExpandProjection> {
+  const expansion = await ctx.terminology.expand(
+    input.url,
+    input.id,
+    input.filter,
+    input.count,
+    input.offset
+  );
+  return projectExpansion(expansion);
+}
 
-      this.auditLogger.logTerminologyOperation('lookup', true, undefined, {
-        system: input.system,
-        code: input.code,
-        found: lookup.valid
-      });
+export async function executeLookup(input: TerminologyLookupInput, ctx: ExecutorContext): Promise<TerminologyLookup> {
+  return ctx.terminology.lookup(input.system, input.code);
+}
 
-      return {
-        content: [{ type: 'text', text: JSON.stringify(lookup, null, 2) }]
-      };
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      this.auditLogger.logTerminologyOperation('lookup', false, errorMessage);
-      
-      return {
-        content: [{ type: 'text', text: `Error looking up code: ${errorMessage}` }],
-        isError: true
-      };
-    }
-  }
-
-  async handleTranslate(args: any): Promise<any> {
-    try {
-      const input = TerminologyTranslateSchema.parse(args);
-      const translation = await this.terminologyProvider.translate(
-        input.code,
-        input.system,
-        input.targetSystem,
-        input.conceptMapUrlOrId
-      );
-
-      this.auditLogger.logTerminologyOperation('translate', true, undefined, {
-        sourceCode: input.code,
-        sourceSystem: input.system,
-        targetSystem: input.targetSystem,
-        success: translation.result
-      });
-
-      return {
-        content: [{ type: 'text', text: JSON.stringify(translation, null, 2) }]
-      };
-    } catch (error) {
-      const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-      this.auditLogger.logTerminologyOperation('translate', false, errorMessage);
-      
-      return {
-        content: [{ type: 'text', text: `Error translating code: ${errorMessage}` }],
-        isError: true
-      };
-    }
-  }
+export async function executeTranslate(
+  input: TerminologyTranslateInput,
+  ctx: ExecutorContext
+): Promise<TerminologyTranslate> {
+  return ctx.terminology.translate(
+    input.code,
+    input.system,
+    input.targetSystem,
+    input.conceptMapUrlOrId
+  );
 }

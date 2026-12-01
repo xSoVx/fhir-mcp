@@ -13,7 +13,6 @@ const config = {
   enabled: true,
   mode: 'permissive',
   allowEmergencyAccess: false,
-  emergencyAccessDurationMinutes: 30,
   auditAllAccess: true,
   defaultMaskingRules: [],
   resourceOverrides: {}

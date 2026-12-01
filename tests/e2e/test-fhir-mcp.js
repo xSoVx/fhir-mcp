@@ -15,14 +15,14 @@ class FhirMcpTester {
   }
 
   async runTest() {
-    console.log('🚀 Starting FHIR-MCP E2E Tests\n');
+    console.log('Starting FHIR-MCP E2E Tests\n');
     
     try {
       await this.startServer();
       await this.runTestSuite();
       this.displayResults();
     } catch (error) {
-      console.error('❌ Test suite failed:', error.message);
+      console.error('Test suite failed:', error.message);
       process.exit(1);
     } finally {
       if (this.serverProcess) {
@@ -32,7 +32,7 @@ class FhirMcpTester {
   }
 
   async startServer() {
-    console.log('📦 Building server...');
+    console.log('Building server...');
     const buildProcess = spawn('npm', ['run', 'build'], {
       cwd: path.join(__dirname, '../../packages/mcp-fhir-server'),
       stdio: 'inherit'
@@ -48,7 +48,7 @@ class FhirMcpTester {
       });
     });
 
-    console.log('🌟 Starting FHIR-MCP server...');
+    console.log('Starting FHIR-MCP server...');
     this.serverProcess = spawn('node', ['dist/index.js'], {
       cwd: path.join(__dirname, '../../packages/mcp-fhir-server'),
       stdio: ['pipe', 'pipe', 'inherit'],
@@ -76,14 +76,14 @@ class FhirMcpTester {
     ];
 
     for (const { name, test } of tests) {
-      console.log(`🔍 Running test: ${name}`);
+      console.log(`Running test: ${name}`);
       try {
         await test();
         this.testResults.push({ name, status: 'PASS' });
-        console.log(`✅ ${name} - PASSED\n`);
+        console.log(`${name} - PASSED\n`);
       } catch (error) {
         this.testResults.push({ name, status: 'FAIL', error: error.message });
-        console.log(`❌ ${name} - FAILED: ${error.message}\n`);
+        console.log(`${name} - FAILED: ${error.message}\n`);
       }
     }
   }
@@ -267,18 +267,18 @@ class FhirMcpTester {
   }
 
   displayResults() {
-    console.log('\n📊 TEST RESULTS SUMMARY');
+    console.log('\nTEST RESULTS SUMMARY');
     console.log('========================');
     
     const passed = this.testResults.filter(r => r.status === 'PASS').length;
     const failed = this.testResults.filter(r => r.status === 'FAIL').length;
     
-    console.log(`✅ Passed: ${passed}`);
-    console.log(`❌ Failed: ${failed}`);
-    console.log(`📊 Total: ${this.testResults.length}\n`);
+    console.log(`Passed: ${passed}`);
+    console.log(`Failed: ${failed}`);
+    console.log(`Total: ${this.testResults.length}\n`);
 
     this.testResults.forEach(result => {
-      const icon = result.status === 'PASS' ? '✅' : '❌';
+      const icon = result.status === 'PASS' ? '[PASS]' : '[FAIL]';
       console.log(`${icon} ${result.name}`);
       if (result.error) {
         console.log(`   Error: ${result.error}`);
@@ -286,10 +286,10 @@ class FhirMcpTester {
     });
 
     if (failed > 0) {
-      console.log('\n❌ Some tests failed!');
+      console.log('\nSome tests failed!');
       process.exit(1);
     } else {
-      console.log('\n🎉 All tests passed!');
+      console.log('\nAll tests passed!');
     }
   }
 }

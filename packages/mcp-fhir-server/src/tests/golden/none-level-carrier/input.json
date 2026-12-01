@@ -1,0 +1,26 @@
+{
+  "resourceType": "ValueSet",
+  "id": "golden-none-carrier",
+  "url": "http://example.org/vs/golden",
+  "status": "active",
+  "description": "Maintained for ID 000000018",
+  "identifier": [
+    {
+      "system": "http://fhir.health.gov.il/identifier/il-national-id",
+      "value": "000000018"
+    }
+  ],
+  "compose": {
+    "include": [
+      {
+        "system": "http://loinc.org",
+        "concept": [
+          {
+            "code": "718-7",
+            "display": "Hemoglobin for 000000018"
+          }
+        ]
+      }
+    ]
+  }
+}

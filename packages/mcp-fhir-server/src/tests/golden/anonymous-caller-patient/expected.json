@@ -1,0 +1,8 @@
+{
+  "authorized": false,
+  "canaryLeaks": {
+    "plaintext": false,
+    "numericEntities": false,
+    "base64": false
+  }
+}

@@ -66,7 +66,7 @@ In `safe` mode, on an IDENTIFIABLE resource:
 - `identifier` and `id` become per-process `PT_` pseudonym tokens. They are **not** stable across server restarts, so do not store them as patient keys
 - every operation is logged, including denied reads
 
-Known gap: free text on Condition, MedicationRequest, Procedure, CarePlan and DiagnosticReport is **not** masked and can carry a patient name into the conversation. See [SECURITY.md](../../../docs/SECURITY.md#known-open-security-issues).
+The output is pseudonymised, not de-identified: other dates and `gender` pass through. Free text on Condition, MedicationRequest, Procedure, CarePlan and DiagnosticReport was previously unmasked and is now covered by a global rule. See [SECURITY.md](../../../docs/SECURITY.md#security-issues-found-by-the-live-audit).
 
 ## Advanced Usage
 

@@ -1,69 +1,21 @@
 {
-  "recordedAtCommit": "d1dcac1d1d1bdbd9e3091c1362a5aced1fe3ab67",
-  "recordedBy": "integration/phi-remediation (all five lanes merged; A+B+C+D+E)",
-  "expectedTotalTestsAtLeast": 220,
-  "knownFailures": [
-    {
-      "fullName": "PHI Protection System PHI Classification should classify Organization resource as MINIMAL",
-      "reason": "UNCHANGED BY THE MERGE. Fixture Organization carries id 'org-123'; phi-classifier.ts:89 sets hasDirectIdentifiers on id OR identifier, and determineFinalPHILevel then upgrades MINIMAL -> IDENTIFIABLE. Expected 'minimal', received 'identifiable'. Lane E pinned the mechanism exactly (see lane-e-phi-canary-fixture.ts RESOURCE_CASES: MINIMAL is reachable ONLY for a resource carrying neither id nor identifier). Lane C owned phi-classifier.ts and did not change the upgrade rule.",
-      "owner": "STILL OPEN after integration. This is a policy decision, not a merge conflict: is a logical id on a NON-PATIENT resource a direct identifier? Relaxing the rule reduces protection, so it was deliberately not decided during the merge. Either narrow hasDirectIdentifiers to identifier (plus id on patient-like types), or change the test to expect 'identifiable' and delete PHILevel.MINIMAL as unreachable."
-    },
-    {
-      "fullName": "PHI Protection System PHI Authorization Engine should allow masked access to minimal PHI resources",
-      "reason": "UNCHANGED BY THE MERGE. Downstream of the classification upgrade above: the resource is IDENTIFIABLE, not MINIMAL, so handleIdentifiableResource -- not handleMinimalResource -- decides, and the test's user is unprivileged, so allowed=false. Lane E's fix did not change this; it closed unmasked-ALLOW paths, and this is a DENY.",
-      "owner": "STILL OPEN. Resolves automatically with knownFailures[0]."
-    },
-    {
-      "fullName": "PHI Protection System Integration Tests should handle mixed resource bundles correctly",
-      "reason": "UNCHANGED BY THE MERGE. Downstream of the same upgrade: the Organization entry classifies IDENTIFIABLE and is blocked, so 1 result is returned instead of 2.",
-      "owner": "STILL OPEN. Resolves automatically with knownFailures[0]."
-    },
-    {
-      "fullName": "Security Integration Tests Input Validation should sanitize potentially harmful input",
-      "reason": "Pre-existing. Sanitised output still contains the rejected substring.",
-      "owner": "unassigned -- outside the PHI remediation plan; needs its own triage"
-    },
-    {
-      "fullName": "Security Integration Tests Rate Limiting should block excessive requests",
-      "reason": "Pre-existing rate-limiter behaviour disagreement.",
-      "owner": "unassigned -- outside the PHI remediation plan"
-    },
-    {
-      "fullName": "Security Integration Tests Rate Limiting should detect suspicious rapid-fire requests",
-      "reason": "Pre-existing rate-limiter behaviour disagreement.",
-      "owner": "unassigned -- outside the PHI remediation plan"
-    },
-    {
-      "fullName": "Security Integration Tests Security Headers should detect suspicious requests",
-      "reason": "Pre-existing security-headers behaviour disagreement.",
-      "owner": "unassigned -- outside the PHI remediation plan"
-    },
-    {
-      "fullName": "Security Integration Tests Security Middleware Integration should enforce rate limits across middleware",
-      "reason": "Pre-existing; downstream of the rate-limiter failures above.",
-      "owner": "unassigned -- outside the PHI remediation plan"
-    }
-  ],
+  "expectedTotalTestsAtLeast": 480,
+  "knownFailures": [],
   "$comment": [
-    "Known-failing tests on the integrated PHI remediation branch.",
+    "Known-failing tests. This list MUST stay empty: the Quality_Gate passes with zero failing tests (Requirement 9.1).",
     "",
-    "Baseline originally recorded by lane-a/test-infra at commit d1dcac1 with 8",
-    "entries over 70 tests. After merging all five lanes the suite is 220 tests.",
+    "scripts/check-test-baseline.mjs still enforces the list in both directions: an unlisted failure fails the gate,",
+    "and a listed test that now passes fails the gate.",
     "",
-    "WHAT THE MERGE CHANGED: nothing was added to this list -- there were no new",
-    "regressions. Nothing was removed either. The three PHI-classification entries",
-    "were expected to flip once lane C's rules and lane E's engine fix landed. They",
-    "did not, and the reason is recorded per entry: the blocker is the",
-    "MINIMAL -> IDENTIFIABLE upgrade on a bare id, which no lane owned a decision",
-    "on. The remaining five are outside the PHI remediation plan entirely.",
+    "POLICY DECISION (Organization / bare logical id, Requirement 9.2, finding L-9, decided in task 4.1):",
+    "a top-level resource id is NOT a direct identifier on its own. A non-patient resource that carries only an id",
+    "(for example an Organization with id 'org-123') classifies MINIMAL. The identifier element, and direct",
+    "identifiers on patient-like types, still upgrade to IDENTIFIABLE. The three former Organization / MINIMAL",
+    "entries (classification, masked minimal access, mixed bundle) were resolved by that rule.",
     "",
-    "scripts/check-test-baseline.mjs enforces this list in BOTH directions:",
-    "  * a test that fails and is NOT listed here  -> CI fails (a regression)",
-    "  * a test that is listed here and now PASSES -> CI fails (prune the entry)",
-    "The second direction is what stops this file from silently rotting into a",
-    "blanket suppression.",
-    "",
-    "Each entry names the lane expected to resolve it. Remove the entry in the",
-    "same commit as the fix."
+    "The five former security-integration entries were resolved in code or test: sanitisation, the rate limiter",
+    "and the rapid-fire heuristic were fixed under Requirement 6 and 7, and the security-headers test now",
+    "supplies an authorization header so that only the user-agent signal is under test. A PHI endpoint without",
+    "authorization is rated high risk, covered by its own test."
   ]
 }

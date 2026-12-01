@@ -1,6 +1,7 @@
 import helmet from 'helmet';
 import { Request, Response, NextFunction } from 'express';
 import hpp from 'hpp';
+import { randomUUID } from 'crypto';
 
 // Healthcare-specific Content Security Policy
 export const healthcareCSP = helmet.contentSecurityPolicy({
@@ -118,26 +119,18 @@ export const securityHeaders = [
 
   // Custom headers for healthcare compliance
   (req: Request, res: Response, next: NextFunction) => {
-    // HIPAA compliance headers
-    res.setHeader('X-Healthcare-Compliance', 'HIPAA-Ready');
-    res.setHeader('X-PHI-Protection', 'Enabled');
-    
     // Cache control for sensitive data
-    if (req.path.includes('/fhir/') || req.path.includes('/terminology/')) {
+    if (req.path.includes('/fhir/') || req.path.includes('/terminology/') || req.path === '/tools') {
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate, private');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
     }
-    
-    // CORS headers for healthcare applications
-    res.setHeader('Access-Control-Allow-Origin', process.env.ALLOWED_ORIGINS || '*');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-API-Key, X-Request-ID');
-    res.setHeader('Access-Control-Expose-Headers', 'X-Request-ID, X-Rate-Limit-Remaining');
-    res.setHeader('Access-Control-Max-Age', '86400'); // 24 hours
-    
-    // Request ID for tracing
-    const requestId = req.get('X-Request-ID') || generateRequestId();
+
+    // CORS is handled only by the `cors` middleware (configured allow-list, no wildcard).
+
+    // Request ID for tracing. A caller-supplied value is accepted only in a safe shape.
+    const supplied = req.get('X-Request-ID');
+    const requestId = supplied && /^[A-Za-z0-9._-]{1,64}$/.test(supplied) ? supplied : generateRequestId();
     res.setHeader('X-Request-ID', requestId);
     req.headers['x-request-id'] = requestId;
     
@@ -151,25 +144,24 @@ export const securityHeaders = [
   }
 ];
 
-// Additional security middleware for sensitive endpoints
-export function sensitiveEndpointSecurity(req: Request, res: Response, next: NextFunction): void {
-  // Additional headers for write operations
-  if (req.method === 'POST' || req.method === 'PUT' || req.method === 'PATCH' || req.method === 'DELETE') {
-    res.setHeader('X-Operation-Audit', 'Required');
-    res.setHeader('X-Data-Classification', 'PHI-Potential');
-  }
-  
-  // Require secure transport
-  if (process.env.NODE_ENV === 'production' && !req.secure && req.get('X-Forwarded-Proto') !== 'https') {
-    res.status(426).json({
-      error: 'Upgrade Required',
-      message: 'HTTPS is required for this endpoint in production',
-      timestamp: new Date().toISOString()
-    });
-    return;
-  }
-  
-  next();
+/**
+ * Refuse plain-HTTP requests when `requireHttps` is on.
+ * `req.secure` is derived by Express: it honours X-Forwarded-Proto only when
+ * `trust proxy` names the connecting proxy, so the header is never read here.
+ * `/health` stays reachable so load balancers can probe over HTTP.
+ */
+export function createHttpsGuard(requireHttps: boolean) {
+  return (req: Request, res: Response, next: NextFunction): void => {
+    if (requireHttps && req.path !== '/health' && !req.secure) {
+      res.status(426).json({
+        error: 'Upgrade Required',
+        message: 'HTTPS is required',
+        timestamp: new Date().toISOString()
+      });
+      return;
+    }
+    next();
+  };
 }
 
 // Request validation for suspicious patterns
@@ -192,7 +184,7 @@ export function validateRequestPatterns(req: Request, res: Response, next: NextF
   
   // Check User-Agent for suspicious patterns
   if (suspicious.some(pattern => pattern.test(userAgent))) {
-    console.warn(`Suspicious User-Agent detected: ${userAgent} from IP: ${req.ip}`);
+    console.warn(`Suspicious User-Agent detected: ${JSON.stringify(userAgent.slice(0, 100))} from IP: ${req.ip}`);
     res.status(400).json({
       error: 'Bad Request',
       message: 'Invalid request pattern detected',
@@ -204,7 +196,8 @@ export function validateRequestPatterns(req: Request, res: Response, next: NextF
   // Check for suspicious query parameters
   const queryString = req.originalUrl.split('?')[1] || '';
   if (suspicious.some(pattern => pattern.test(queryString))) {
-    console.warn(`Suspicious query parameters detected: ${queryString} from IP: ${req.ip}`);
+    // The query string is not logged: it can carry patient identifiers.
+    console.warn(`Suspicious query parameters detected from IP: ${req.ip}`);
     res.status(400).json({
       error: 'Bad Request',
       message: 'Invalid query parameters detected',
@@ -258,39 +251,43 @@ export function securityMonitoring(req: Request, res: Response, next: NextFuncti
 
 // Request ID generator
 function generateRequestId(): string {
-  return `fhir-mcp-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+  return `fhir-mcp-${randomUUID()}`;
 }
 
 // Error handler for security violations
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-export function securityErrorHandler(err: any, req: Request, res: Response, next: NextFunction): void {
-  // Don't reveal internal error details in production
-  if (process.env.NODE_ENV === 'production') {
-    const sanitizedError = {
-      error: 'Internal Server Error',
-      message: 'An error occurred while processing your request',
-      requestId: req.get('X-Request-ID'),
-      timestamp: new Date().toISOString()
-    };
-    
-    // Log the actual error for debugging
-    console.error(`Error ${req.get('X-Request-ID')}: ${err.message}`, {
-      stack: err.stack,
+interface HttpError {
+  status?: number;
+  statusCode?: number;
+  name?: string;
+  message?: string;
+}
+
+/**
+ * Build the final error handler. A stack trace is never returned. Unless
+ * `isProduction` is false (an explicit NODE_ENV=development) the message is generic.
+ */
+export function createSecurityErrorHandler(isProduction: boolean) {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  return (err: HttpError, req: Request, res: Response, next: NextFunction): void => {
+    const candidate = err.status ?? err.statusCode;
+    const status = typeof candidate === 'number' && candidate >= 400 && candidate < 500 ? candidate : 500;
+
+    // Log the error class only: messages may echo request data.
+    console.error(`Error ${req.get('X-Request-ID')}: ${err.name ?? 'Error'}`, {
+      status,
       ip: req.ip,
       path: req.path,
       method: req.method
     });
-    
-    res.status(500).json(sanitizedError);
-    return;
-  }
-  
-  // In development, provide more details
-  res.status(err.status || 500).json({
-    error: err.name || 'Error',
-    message: err.message,
-    stack: err.stack,
-    requestId: req.get('X-Request-ID'),
-    timestamp: new Date().toISOString()
-  });
+
+    const body: Record<string, unknown> = {
+      error: status === 500 ? 'Internal Server Error' : 'Bad Request',
+      message: 'An error occurred while processing your request',
+      requestId: req.get('X-Request-ID'),
+      timestamp: new Date().toISOString()
+    };
+    if (!isProduction && err.message) body.message = err.message;
+
+    res.status(status).json(body);
+  };
 }

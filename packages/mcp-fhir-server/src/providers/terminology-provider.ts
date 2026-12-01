@@ -1,4 +1,6 @@
-import axios, { AxiosInstance } from 'axios';
+import type { AxiosInstance } from 'axios';
+import { createUpstreamClient } from './http-client.js';
+import { buildResourcePath } from './url-safety.js';
 import { TerminologyExpansion, TerminologyLookup, TerminologyTranslate } from '../types/fhir.js';
 
 export class TerminologyProvider {
@@ -7,15 +9,7 @@ export class TerminologyProvider {
 
   constructor(baseUrl: string, bearerToken?: string) {
     this.baseUrl = baseUrl.replace(/\/$/, '');
-    this.client = axios.create({
-      baseURL: this.baseUrl,
-      headers: {
-        'Accept': 'application/fhir+json',
-        'Content-Type': 'application/fhir+json',
-        ...(bearerToken && { 'Authorization': `Bearer ${bearerToken}` })
-      },
-      timeout: 30000
-    });
+    this.client = createUpstreamClient(this.baseUrl, bearerToken);
   }
 
   async expand(
@@ -33,7 +27,7 @@ export class TerminologyProvider {
     if (count) params.append('count', count.toString());
     if (offset) params.append('offset', offset.toString());
 
-    const response = await this.client.get(`/ValueSet/$expand?${params.toString()}`);
+    const response = await this.client.get(`${buildResourcePath('ValueSet')}/$expand?${params.toString()}`);
     return response.data;
   }
 
@@ -42,7 +36,7 @@ export class TerminologyProvider {
     params.append('system', system);
     params.append('code', code);
 
-    const response = await this.client.get(`/CodeSystem/$lookup?${params.toString()}`);
+    const response = await this.client.get(`${buildResourcePath('CodeSystem')}/$lookup?${params.toString()}`);
     
     // Extract relevant information from Parameters resource
     const parameters = response.data;
@@ -58,9 +52,14 @@ export class TerminologyProvider {
             if (!result.properties) result.properties = {};
             if (param.part) {
               const code = param.part.find((p: Record<string, unknown>) => p.name === 'code')?.valueCode;
-              const value = param.part.find((p: Record<string, unknown>) => p.name === 'value')?.valueString || 
-                           param.part.find((p: Record<string, unknown>) => p.name === 'value')?.valueBoolean ||
-                           param.part.find((p: Record<string, unknown>) => p.name === 'value')?.valueInteger;
+              const valuePart = param.part.find((p: Record<string, unknown>) => p.name === 'value');
+              // Select value[x] by key presence so false and 0 survive.
+              let value: string | number | boolean | undefined;
+              if (valuePart) {
+                if ('valueString' in valuePart) value = valuePart.valueString;
+                else if ('valueBoolean' in valuePart) value = valuePart.valueBoolean;
+                else if ('valueInteger' in valuePart) value = valuePart.valueInteger;
+              }
               if (code && value !== undefined) {
                 result.properties[code] = value;
               }
@@ -86,7 +85,7 @@ export class TerminologyProvider {
     if (targetSystem) params.append('targetSystem', targetSystem);
     if (conceptMapUrlOrId) params.append('url', conceptMapUrlOrId);
 
-    const response = await this.client.get(`/ConceptMap/$translate?${params.toString()}`);
+    const response = await this.client.get(`${buildResourcePath('ConceptMap')}/$translate?${params.toString()}`);
     
     // Extract result from Parameters resource
     const parameters = response.data;

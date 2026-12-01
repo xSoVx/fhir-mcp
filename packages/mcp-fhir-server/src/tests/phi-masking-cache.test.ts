@@ -165,16 +165,26 @@ describe('PHIMaskingEngine - the cache is PHI and must not escape (finding 8)', 
   });
 
   test('the engine source contains no filesystem usage - the cache is memory only', () => {
-    const candidates = [
-      path.resolve(process.cwd(), 'src/security/phi-masking-engine.ts'),
-      path.resolve(process.cwd(), 'packages/mcp-fhir-server/src/security/phi-masking-engine.ts')
+    // The engine is now a facade over src/security/masking/*.ts (task 16.7), so
+    // the scan covers the facade AND every pass module, including the one that
+    // holds the cache (masking/pseudonym.ts).
+    const roots = [
+      path.resolve(process.cwd(), 'src/security'),
+      path.resolve(process.cwd(), 'packages/mcp-fhir-server/src/security')
     ];
-    const found = candidates.find(p => fs.existsSync(p));
+    const securityDir = roots.find(p => fs.existsSync(path.join(p, 'phi-masking-engine.ts')));
 
-    // Fail loudly rather than silently pass if the file cannot be located.
-    expect(found).toBeDefined();
+    // Fail loudly rather than silently pass if the files cannot be located.
+    expect(securityDir).toBeDefined();
 
-    const source = fs.readFileSync(found as string, 'utf8');
+    const maskingDir = path.join(securityDir as string, 'masking');
+    const files = [
+      path.join(securityDir as string, 'phi-masking-engine.ts'),
+      ...fs.readdirSync(maskingDir).filter(f => f.endsWith('.ts')).map(f => path.join(maskingDir, f))
+    ];
+    expect(files.length).toBeGreaterThan(5);
+
+    const source = files.map(f => fs.readFileSync(f, 'utf8')).join('\n');
     expect(source).not.toMatch(/from ['"]fs['"]/);
     expect(source).not.toMatch(/from ['"]node:fs['"]/);
     expect(source).not.toMatch(/require\(['"]fs['"]\)/);

@@ -1,0 +1,27 @@
+{
+  "masked": {
+    "resourceType": "ValueSet",
+    "id": "<<HASH>>",
+    "url": "http://example.org/vs/golden",
+    "status": "active",
+    "identifier": "<<HASH>>",
+    "compose": {
+      "include": [
+        {
+          "system": "http://loinc.org",
+          "concept": [
+            {
+              "code": "718-7",
+              "display": "Hemoglobin for [REDACTED-ID]"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "canaryLeaks": {
+    "plaintext": false,
+    "numericEntities": false,
+    "base64": false
+  }
+}

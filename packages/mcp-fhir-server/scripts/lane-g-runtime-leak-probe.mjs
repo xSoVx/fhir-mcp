@@ -28,7 +28,7 @@ function send(child, msg) {
 }
 
 async function driveServer({ auditSink }) {
-  const env = { ...process.env, ENABLE_AUDIT: 'true', PHI_MODE: 'safe' };
+  const env = { ...process.env, ENABLE_AUDIT: 'true', PHI_MODE: 'safe', FHIR_ALLOW_PUBLIC_DEMO: 'true' };
   if (auditSink) env.AUDIT_SINK = auditSink;
   else delete env.AUDIT_SINK;
 
@@ -54,9 +54,9 @@ async function driveServer({ auditSink }) {
   await new Promise((r) => setTimeout(r, 300));
 
   // PROBE 1 -- leak 1. A Patient search whose params carry the canary and two
-  // name components, made to FAIL validation (count > 1000) so the
-  // security.input_validation_failed record is emitted. This is the
-  // unauthenticated path reachable through the real tool surface.
+  // name components, made to FAIL validation (count > 1000) so a denial record
+  // is emitted. This is the unauthenticated path reachable through the real
+  // tool surface.
   send(child, {
     jsonrpc: '2.0', id: 2, method: 'tools/call',
     params: {
@@ -119,7 +119,8 @@ function report(label, { out, err }) {
   console.log('audit records seen: ' + auditLines.length);
   console.log('audit records ON STDOUT (protocol channel): ' + stdoutAuditLines.length);
   console.log('denial records: ' + auditLines.filter((l) => /accessDenied/.test(l)).length);
-  console.log('input_validation_failed records: ' + auditLines.filter((l) => /input_validation_failed/.test(l)).length);
+  // Since task 16.6 a schema failure is a gate denial record.
+  console.log('gate_denied records: ' + auditLines.filter((l) => /security\.gate_denied/.test(l)).length);
   console.log('resourceIdHash present: ' + auditLines.filter((l) => /resourceIdHash/.test(l)).length);
   console.log('FINDINGS: ' + (findings.length ? findings.join(' | ') : 'none'));
   console.log('--- audit records (verbatim) ---');

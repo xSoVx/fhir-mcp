@@ -25,8 +25,7 @@ describe('PHI Protection System', () => {
     phiConfig = {
       enabled: true,
       mode: 'strict',
-      allowEmergencyAccess: true,
-      emergencyAccessDurationMinutes: 30,
+      allowEmergencyAccess: false,
       auditAllAccess: true,
       defaultMaskingRules: [],
       resourceOverrides: {}
@@ -149,7 +148,7 @@ describe('PHI Protection System', () => {
       const resource = {
         resourceType: 'Patient',
         email: 'john.doe@example.com',
-        phone: '555-123-4567'
+        phone: '212-555-0123'
       };
 
       const maskingRules: MaskingRule[] = [
@@ -160,7 +159,7 @@ describe('PHI Protection System', () => {
       const masked = maskingEngine.applyMasking(resource, maskingRules);
       expect(masked.email).toContain('@example.com');
       expect(masked.email).toContain('j***');
-      expect(masked.phone).toMatch(/555-\*+-4567/);
+      expect(masked.phone).toMatch(/212-\*+-0123/);
     });
   });
 
@@ -223,8 +222,7 @@ describe('PHI Protection System', () => {
       const user: User = {
         id: 'clinician-123',
         roles: ['clinician'],
-        permissions: ['patient:read'],
-        phiAccessLevel: PHILevel.IDENTIFIABLE
+        permissions: ['patient:read']
       };
 
       const patientResource = {
@@ -243,44 +241,8 @@ describe('PHI Protection System', () => {
       expect(result.allowed).toBe(true);
     });
 
-    test('should handle emergency access requests', async () => {
-      const user: User = {
-        id: 'doctor-123',
-        roles: ['physician'],
-        permissions: ['emergency:access'],
-        emergencyAccessEnabled: true
-      };
-
-      const grant = await authEngine.requestEmergencyAccess(
-        user,
-        'Patient',
-        'patient-123',
-        'Emergency cardiac event - immediate patient access needed for life-threatening situation'
-      );
-
-      expect(grant.userId).toBe(user.id);
-      expect(grant.resourceType).toBe('Patient');
-      expect(grant.resourceId).toBe('patient-123');
-      expect(grant.justification).toContain('Emergency');
-      expect(grant.expiresAt.getTime()).toBeGreaterThan(Date.now());
-    });
-
-    test('should reject invalid emergency access requests', async () => {
-      const user: User = {
-        id: 'user-123',
-        roles: ['user'],
-        permissions: [],
-        emergencyAccessEnabled: false
-      };
-
-      await expect(
-        authEngine.requestEmergencyAccess(
-          user,
-          'Patient',
-          'patient-123',
-          'I want to see this patient'
-        )
-      ).rejects.toThrow('User does not have emergency access permissions');
+    test('has no emergency access API', () => {
+      expect((authEngine as any).requestEmergencyAccess).toBeUndefined();
     });
   });
 
@@ -303,7 +265,7 @@ describe('PHI Protection System', () => {
         }],
         telecom: [{
           system: 'phone',
-          value: '+1-555-123-4567'
+          value: '+1-212-555-0123'
         }]
       };
 
@@ -324,8 +286,7 @@ describe('PHI Protection System', () => {
       const authorizedUser: User = {
         id: 'doctor-456',
         roles: ['clinician'],
-        permissions: ['patient:read'],
-        phiAccessLevel: PHILevel.IDENTIFIABLE
+        permissions: ['patient:read']
       };
 
       const authorizedResult = await authEngine.authorizeResourceAccess(

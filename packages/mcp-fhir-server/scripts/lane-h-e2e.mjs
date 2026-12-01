@@ -25,7 +25,7 @@ const { CANARY, CANARY_FORMS, kitchenSinkPatient } =
 
 const PRINCIPAL = {
   MCP_SERVICE_PRINCIPAL_ID: 'svc:lane-h-e2e',
-  MCP_SERVICE_PRINCIPAL_SCOPES: 'patient/*.read'
+  MCP_SERVICE_PRINCIPAL_SCOPES: 'system/*.read'
 };
 
 let pass = 0;
@@ -130,11 +130,13 @@ function startCanaryFhirServer() {
 /* Pick a real HAPI Patient that carries maskable fields.              */
 /* ------------------------------------------------------------------ */
 async function pickHapiPatient() {
-  const preferred = '137955398';
-  try {
-    const r = await fetch(`${HAPI}/Patient/${preferred}`);
-    if (r.ok) { const p = await r.json(); if (p.identifier?.length) return p; }
-  } catch { /* fall through to discovery */ }
+  const preferred = process.env.HAPI_PREFERRED_PATIENT_ID ?? '';
+  if (preferred) {
+    try {
+      const r = await fetch(`${HAPI}/Patient/${encodeURIComponent(preferred)}`);
+      if (r.ok) { const p = await r.json(); if (p.identifier?.length) return p; }
+    } catch { /* fall through to discovery */ }
+  }
   const s = await fetch(`${HAPI}/Patient?_count=20&identifier:missing=false&name:missing=false`);
   const b = await s.json();
   for (const e of b.entry ?? []) {
@@ -235,8 +237,8 @@ section('L1  stdio, NO principal configured (pre-existing behaviour must be unch
   await c.initialize();
   const r = toolText(await c.callTool('fhir.read', { resourceType: 'Patient', id: hapiPatient.id }));
   check('Patient read is DENIED without an identity', r.isError && /denied/i.test(r.text), r.text.slice(0, 160));
-  check('denial names the missing authenticated user',
-    /PHI access requires authenticated user|HEALTHCARE_COMPLIANCE_VIOLATION/.test(r.text), r.text.slice(0, 160));
+  check('denial is the one fixed text, with no reason or tool detail',
+    r.text === 'Access denied', r.text.slice(0, 160));
   c.close();
 }
 
@@ -301,9 +303,8 @@ section('L3  stdio, principal, canary-laden upstream -> canary absent from fhir.
       !withoutKnownGap.includes(form.value),
       withoutKnownGap.slice(0, 200));
   }
-  check('the only surviving canary occurrence is Patient.link[].other.reference',
-    JSON.stringify(body?.link ?? null).includes(CANARY) &&
-    (r.text.split(CANARY).length - 1) === (JSON.stringify(body?.link ?? null).split(CANARY).length - 1),
+  check('canary is absent everywhere, including Patient.link[].other.reference (gap closed)',
+    !r.text.includes(CANARY),
     `total=${r.text.split(CANARY).length - 1}`);
   check('structured identifier, narrative, contained, extension and meta are all clean',
     body !== null && !JSON.stringify({
@@ -337,7 +338,7 @@ section('L4  stdio, principal -> fhir.search returns masked entries (real HAPI)'
 }
 
 /* --- L5: scopes are granular. RESTRICTED still denied. ------------- */
-section('L5  stdio, principal with only patient/*.read -> RESTRICTED tier still DENIED');
+section('L5  stdio, principal with only system/*.read -> RESTRICTED tier still DENIED');
 {
   const c = new StdioClient(DIST_INDEX, { ...baseEnv, ...PRINCIPAL });
   await c.initialize();
@@ -351,9 +352,9 @@ section('L5  stdio, principal with only patient/*.read -> RESTRICTED tier still 
 /* --- L6: misconfiguration is a startup error, not a weaker mode. --- */
 section('L6  stdio, malformed identity config -> server refuses to start');
 for (const [label, env] of [
-  ['unrecognised scope', { ...baseEnv, MCP_SERVICE_PRINCIPAL_ID: 'svc:x', MCP_SERVICE_PRINCIPAL_SCOPES: 'patient/*.rad' }],
+  ['unrecognised scope', { ...baseEnv, MCP_SERVICE_PRINCIPAL_ID: 'svc:x', MCP_SERVICE_PRINCIPAL_SCOPES: 'system/*.rad' }],
   ['id declared with no scopes', { ...baseEnv, MCP_SERVICE_PRINCIPAL_ID: 'svc:x', MCP_SERVICE_PRINCIPAL_SCOPES: '' }],
-  ['malformed principal id', { ...baseEnv, MCP_SERVICE_PRINCIPAL_ID: 'svc x; DROP', MCP_SERVICE_PRINCIPAL_SCOPES: 'patient/*.read' }]
+  ['malformed principal id', { ...baseEnv, MCP_SERVICE_PRINCIPAL_ID: 'svc x; DROP', MCP_SERVICE_PRINCIPAL_SCOPES: 'system/*.read' }]
 ]) {
   const c = new StdioClient(DIST_INDEX, env);
   const code = await Promise.race([c.exited, new Promise(r => setTimeout(() => r('still-running'), 8000))]);
@@ -366,10 +367,10 @@ for (const [label, env] of [
 /* --- L7/L8: the HTTP bridge. Identity requires PROOF, not config. -- */
 section('L7  http bridge, AUTH_TOKEN set + correct bearer -> masked body');
 {
-  const s = await startHttpServer({ ...baseEnv, ...PRINCIPAL, AUTH_TOKEN: 'lane-h-secret-token' });
+  const s = await startHttpServer({ ...baseEnv, ...PRINCIPAL, AUTH_TOKEN: 'test-lane-h-token-0123456789-abcdef-pad' });
   const noAuth = await httpBridgeCall(s.port, null, 'fhir.read', { resourceType: 'Patient', id: hapiPatient.id });
   check('unauthenticated request rejected at the transport (401)', noAuth.httpStatus === 401, `status=${noAuth.httpStatus}`);
-  const ok = await httpBridgeCall(s.port, 'lane-h-secret-token', 'fhir.read', { resourceType: 'Patient', id: hapiPatient.id });
+  const ok = await httpBridgeCall(s.port, 'test-lane-h-token-0123456789-abcdef-pad', 'fhir.read', { resourceType: 'Patient', id: hapiPatient.id });
   const t = toolText(ok.rpc);
   check('verified bearer -> fhir.read authorized', ok.httpStatus === 200 && !t.isError, t.text.slice(0, 200));
   let body = null; try { body = JSON.parse(t.text).resource; } catch { /* leave null */ }
@@ -383,7 +384,7 @@ section('L7  http bridge, AUTH_TOKEN set + correct bearer -> masked body');
 
 section('L8  http bridge, principal configured but AUTH_TOKEN unset -> identity NOT bound');
 {
-  const s = await startHttpServer({ ...baseEnv, ...PRINCIPAL });
+  const s = await startHttpServer({ ...baseEnv, ...PRINCIPAL, ALLOW_UNAUTHENTICATED_HTTP: 'true' });
   const r = await httpBridgeCall(s.port, null, 'fhir.read', { resourceType: 'Patient', id: hapiPatient.id });
   const t = toolText(r.rpc);
   check('open bridge still reaches the tool layer (unchanged)', r.httpStatus === 200, `status=${r.httpStatus}`);
@@ -393,17 +394,60 @@ section('L8  http bridge, principal configured but AUTH_TOKEN unset -> identity 
   s.proc.kill();
 }
 
-/* --- L9: DocumentReference allowlist inconsistency (lane G file). -- */
-section('L9  DocumentReference: IDENTIFIABLE in the PHI matrix, absent from the validator allowlist');
+/* --- L9: DocumentReference is reachable under the all-R4 policy. ----- */
+// POLICY CHANGE (task 15.1). DocumentReference used to be IDENTIFIABLE in the PHI
+// matrix but absent from the 20-name validator allow-list, so it was rejected at
+// input validation. Every R4 resource type is now readable (the allow-list and
+// the PHI matrix derive from src/types/r4-resources.ts), so the expectation is
+// INVERTED: the request must get PAST validation and reach the FHIR layer, where
+// masking applies. Masking of attachment data/url/title is proved by
+// src/tests/r4-resources.test.ts, which is what makes reachability acceptable.
+// Names outside R4 must still be rejected at validation.
+section('L9  DocumentReference reachable (all-R4 policy); non-R4 names still rejected');
 {
+  const VALIDATION_REJECTION = /Invalid arguments|INPUT_VALIDATION_FAILED|Invalid or missing resourceType|Invalid resourceType/i;
   const c = new StdioClient(DIST_INDEX, { ...baseEnv, ...PRINCIPAL });
   await c.initialize();
   const r = toolText(await c.callTool('fhir.read', { resourceType: 'DocumentReference', id: '1' }));
-  check('DocumentReference unreachable regardless of identity (input validation)',
-    r.isError && /INPUT_VALIDATION_FAILED|Invalid or missing resourceType|Invalid resourceType|denied/i.test(r.text),
-    r.text.slice(0, 200));
+  check('DocumentReference is no longer rejected at input validation',
+    !VALIDATION_REJECTION.test(r.text), r.text.slice(0, 200));
   console.log('        response: ' + r.text.slice(0, 200));
+  const bogus = toolText(await c.callTool('fhir.read', { resourceType: 'NotAnR4Resource', id: '1' }));
+  // An unknown name classifies RESTRICTED, so without restricted:read the gate
+  // answers "Access denied" before validation runs; either way it must be refused
+  // and must never reach the upstream server.
+  check('a resource type outside R4 is still refused and never reaches the FHIR layer',
+    bogus.isError && (VALIDATION_REJECTION.test(bogus.text) || /denied/i.test(bogus.text)) &&
+      !/Error reading resource|HTTP \d{3}/i.test(bogus.text), bogus.text.slice(0, 200));
   c.close();
+}
+/* --- L10: typed denial reasons (task 16.5). ------------------------- */
+section('L10 rapid reads on one connection -> fixed rate-limit text; anonymous callers never see it');
+{
+  const RATE_TEXT = 'Rate limit exceeded, retry later';
+  const c = new StdioClient(DIST_INDEX, { ...baseEnv, ...PRINCIPAL });
+  await c.initialize();
+  const texts = [];
+  for (let i = 0; i < 12; i++) {
+    const r = toolText(await c.callTool('fhir.read', { resourceType: 'Patient', id: hapiPatient.id }));
+    texts.push(r.isError ? r.text : 'ok');
+  }
+  console.log('        replies: ' + texts.map((t, i) => `${i + 1}:${t === 'ok' ? 'ok' : t.slice(0, 40)}`).join(' | '));
+  check('the 10 first reads are served', texts.slice(0, 10).every(t => t === 'ok'), JSON.stringify(texts.slice(0, 10)));
+  check('the 11th rapid read returns the fixed rate-limit text', texts[10] === RATE_TEXT, texts[10]);
+  check('every refusal carries that exact text (no counters, retry-after, or key)',
+    texts.filter(t => t !== 'ok').every(t => t === RATE_TEXT), JSON.stringify(texts.filter(t => t !== 'ok')));
+  c.close();
+
+  const anon = new StdioClient(DIST_INDEX, baseEnv);
+  await anon.initialize();
+  const anonTexts = [];
+  for (let i = 0; i < 12; i++) {
+    anonTexts.push(toolText(await anon.callTool('fhir.read', { resourceType: 'Patient', id: hapiPatient.id })).text);
+  }
+  check('an anonymous caller gets Access denied on every attempt, throttled or not',
+    anonTexts.every(t => t === 'Access denied'), JSON.stringify([...new Set(anonTexts)]));
+  anon.close();
 }
 
 console.log('\n================ RESULT ================');

@@ -5,7 +5,6 @@ import {
   requiresMandatoryMasking,
   resolveEngineMode,
   allowMaskedOrDeny,
-  allowNonPhi,
   isNonEmptyMaskingRules,
   assertMaskingInvariant,
   ENGINE_MODES
@@ -32,7 +31,6 @@ function makeConfig(mode: unknown, enabled = true): PHIProtectionConfig {
     enabled,
     mode: mode as PHIProtectionConfig['mode'],
     allowEmergencyAccess: false,
-    emergencyAccessDurationMinutes: 30,
     auditAllAccess: true,
     defaultMaskingRules: [],
     resourceOverrides: {}
@@ -57,9 +55,8 @@ describe('PHI sensitivity ordering', () => {
     expect(PHI_SENSITIVITY_RANK[PHILevel.IDENTIFIABLE]).toBeLessThan(PHI_SENSITIVITY_RANK[PHILevel.RESTRICTED]);
   });
 
-  it.each(Object.values(PHILevel))('classifies mandatory-masking for %s', (level) => {
-    const expected = level === PHILevel.IDENTIFIABLE || level === PHILevel.RESTRICTED;
-    expect(requiresMandatoryMasking(level)).toBe(expected);
+  it.each(Object.values(PHILevel))('requires mandatory masking for %s (NONE included)', (level) => {
+    expect(requiresMandatoryMasking(level)).toBe(true);
   });
 
   it('treats an unrecognised PHI level as maximally sensitive', () => {
@@ -103,10 +100,9 @@ describe('allow-decision constructors cannot express an unmasked PHI allow', () 
     expect(d.kind).toBe('allow-masked');
   });
 
-  it('allowNonPhi only accepts PHILevel.NONE', () => {
-    expect(allowNonPhi(PHILevel.NONE).kind).toBe('allow-unmasked-non-phi');
-    // @ts-expect-error - the type makes an unmasked allow for PHI unrepresentable
-    allowNonPhi(PHILevel.IDENTIFIABLE);
+  it('allowMaskedOrDeny denies NONE with no rules and allows it with rules', () => {
+    expect(allowMaskedOrDeny([], PHILevel.NONE).kind).toBe('deny');
+    expect(allowMaskedOrDeny([{ field: 'text', maskingType: 'remove' }], PHILevel.NONE).kind).toBe('allow-masked');
   });
 
   it('isNonEmptyMaskingRules rejects every empty-ish shape', () => {
@@ -133,9 +129,13 @@ describe('assertMaskingInvariant (layer 3 runtime backstop)', () => {
     expect(() => assertMaskingInvariant(bad, PHILevel.IDENTIFIABLE)).toThrow(/masking invariant violated/i);
   });
 
-  it('permits a denial, a NONE allow, and a properly masked allow', () => {
+  it('throws on an unmasked allow for a NONE-level resource', () => {
+    expect(() => assertMaskingInvariant({ allowed: true, auditMetadata: meta }, PHILevel.NONE))
+      .toThrow(PHIProtectionError);
+  });
+
+  it('permits a denial and a properly masked allow', () => {
     expect(() => assertMaskingInvariant({ allowed: false }, PHILevel.RESTRICTED)).not.toThrow();
-    expect(() => assertMaskingInvariant({ allowed: true }, PHILevel.NONE)).not.toThrow();
     expect(() => assertMaskingInvariant(
       { allowed: true, requiresMasking: true, maskingRules: [{ field: 'identifier', maskingType: 'hash' }], auditMetadata: meta },
       PHILevel.IDENTIFIABLE
@@ -145,9 +145,9 @@ describe('assertMaskingInvariant (layer 3 runtime backstop)', () => {
   it('exempts only a declared bypass decision', () => {
     const bypassed: AuthorizationResult = { allowed: true, auditMetadata: meta };
     expect(() => assertMaskingInvariant(bypassed, PHILevel.IDENTIFIABLE,
-      { kind: 'allow-bypass', bypass: 'emergency-grant', reason: 'EMERGENCY_ACCESS_GRANTED' })).not.toThrow();
+      { kind: 'allow-bypass', bypass: 'protection-disabled', reason: 'PHI_PROTECTION_DISABLED' })).not.toThrow();
     expect(() => assertMaskingInvariant(bypassed, PHILevel.IDENTIFIABLE,
-      { kind: 'allow-unmasked-non-phi', phiLevel: PHILevel.NONE })).toThrow();
+      { kind: 'deny', reason: 'x', message: 'x' })).toThrow();
   });
 });
 
@@ -192,7 +192,7 @@ describe('exhaustive domain sweep: no allow-decision escapes unmasked', () => {
     const expected = ALL_MODES.length * USER_PROFILES.length * RESOURCE_CASES.length;
     expect(rows.length).toBe(expected);
     expect(expected).toBeGreaterThan(1000);
-    expect(USER_PROFILES.length).toBe(12);
+    expect(USER_PROFILES.length).toBe(13);
     expect(RESOURCE_CASES.length).toBe(7);
     expect(rows.filter(r => r.result?.allowed === true).length).toBeGreaterThan(0);
     expect(rows.filter(r => r.result?.allowed === false).length).toBeGreaterThan(0);
@@ -258,12 +258,13 @@ describe('exhaustive domain sweep: no allow-decision escapes unmasked', () => {
     }
   });
 
-  it('NONE-level resources are allowed everywhere and never claim masking', () => {
+  it('NONE-level resources are allowed everywhere and always masked', () => {
     const none = rows.filter(r => r.level === PHILevel.NONE);
     expect(none.length).toBeGreaterThan(0);
     for (const r of none) {
       expect(r.result?.allowed).toBe(true);
-      expect(r.result?.requiresMasking).toBeUndefined();
+      expect(r.result?.requiresMasking).toBe(true);
+      expect(isNonEmptyMaskingRules(r.result?.maskingRules)).toBe(true);
     }
   });
 });
@@ -279,19 +280,18 @@ describe('protection-disabled bypass is an enumerated global route', () => {
   });
 });
 
-describe('emergency break-glass is an enumerated, audited exception', () => {
-  it('is labelled as a bypass rather than silently unmasked', async () => {
-    const cfg = makeConfig('strict');
-    cfg.allowEmergencyAccess = true;
-    const engine = new PHIAuthorizationEngine(cfg, new AuditLogger(false));
-    engines.push(engine);
-    const user = { id: 'u-er', roles: ['clinician'], permissions: [], emergencyAccessEnabled: true };
-    await engine.requestEmergencyAccess(user, 'Patient', '*', 'emergency - life-threatening presentation');
+describe('emergency break-glass does not exist', () => {
+  it('exposes no emergency API, and a clinician still receives masked output', async () => {
+    const engine = newEngine('strict');
+    expect((engine as any).requestEmergencyAccess).toBeUndefined();
+    expect((engine as any).checkEmergencyAccess).toBeUndefined();
+    expect(engine.getStatus()).not.toHaveProperty('activeEmergencyGrants');
+
+    const user = { id: 'u-er', roles: [], permissions: ['patient:read'] };
     const res = await engine.authorizeResourceAccess(user, canaryPatient('er'), 'read', 's');
     expect(res.allowed).toBe(true);
-    expect(res.auditMetadata?.phiMaskingBypass).toBe('emergency-grant');
-    expect(res.auditMetadata?.emergencyAccess).toBe(true);
-    expect(res.reason).toBe('EMERGENCY_ACCESS_GRANTED');
+    expect(res.requiresMasking).toBe(true);
+    expect(res.auditMetadata?.phiMaskingBypass).toBeUndefined();
   });
 });
 
