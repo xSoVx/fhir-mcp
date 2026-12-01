@@ -286,7 +286,7 @@ In `safe` mode the server has already applied these before the model sees anythi
 - **Do not ask for or compute an age.** `birthDate` is removed outright, so there is nothing to derive one from
 - Reference patients by the returned `PT_` token only. **Do not treat a token as a durable identifier** — it is per-process and changes on restart, so carrying one across sessions correlates the wrong patient
 - **Treat free text from Condition, MedicationRequest, Procedure, CarePlan and DiagnosticReport as unmasked.** `note[]`, `code.text`, `dosageInstruction[].text`, `report[].display`, `description` and `presentedForm[].title` are not covered by the masking rules (open issue 2), so a name or ID can arrive in them intact. Observation and Encounter are clean.
-- `DocumentReference` cannot be read or searched at all — it is missing from the validator's resource-type allowlist
+- `DocumentReference` can be read and searched. Its attachment content and URLs are removed, so expect `contentType` and `size` but not the document itself
 
 ### Audit Awareness
 

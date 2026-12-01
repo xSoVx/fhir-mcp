@@ -5,8 +5,8 @@ This guide explains how to connect various AI assistants and tools to your FHIR-
 > **Three things to get right before any of these integrations return data.**
 >
 > 1. **Run `npm run build`.** Every example below points at `dist/`, which is gitignored. It is also what the Dockerfile and `npm start` load, while the test suite runs against `src/` — so a green CI run does not mean `dist/` is current.
-> 2. **Configure a caller principal.** Set `MCP_SERVICE_PRINCIPAL_ID` and `MCP_SERVICE_PRINCIPAL_SCOPES` alongside `PHI_MODE`. Without them the server starts, answers `fhir.capabilities` and terminology calls, and denies **every** IDENTIFIABLE read with `HEALTHCARE_COMPLIANCE_VIOLATION`.
-> 3. **Understand what reaches the model.** Identifiers and ids arrive as per-process `PT_` tokens that change on restart; `name` is `***`; `birthDate` is absent. Free text on Condition, MedicationRequest, Procedure, CarePlan and DiagnosticReport is **not** masked and can carry a patient name into the model's context. See [SECURITY.md](SECURITY.md#known-open-security-issues).
+> 2. **Configure a caller principal.** Set `MCP_SERVICE_PRINCIPAL_ID` and `MCP_SERVICE_PRINCIPAL_SCOPES` alongside `PHI_MODE`. Without them the server starts, answers `fhir.capabilities` and terminology calls, and denies **every** IDENTIFIABLE read with the fixed text `Access denied`. A permitted caller that is throttled gets `Rate limit exceeded, retry later`; an unauthenticated one never does.
+> 3. **Understand what reaches the model.** Identifiers and ids arrive as per-process `PT_` tokens that change on restart; `name` is `***`; `birthDate` is absent. The output is pseudonymised, not de-identified: other dates, `gender` and similar fields pass through. Free text on Condition, MedicationRequest, Procedure, CarePlan and DiagnosticReport was previously unmasked and is now covered by a global rule; see [SECURITY.md](SECURITY.md#security-issues-found-by-the-live-audit).
 
 ## GitHub Copilot Integration
 
@@ -177,7 +177,7 @@ Create a Custom GPT with these actions:
 openapi: 3.0.0
 info:
   title: FhirMCP API
-  version: 1.0.0
+  version: "<your-api-version>"   # placeholder
 servers:
   - url: https://your-fhir-mcp-server.com
 paths:
@@ -355,9 +355,9 @@ export function activate(context: vscode.ExtensionContext) {
     "name": "fhir-mcp-integration",
     "displayName": "FHIR MCP Integration",
     "description": "Integrate FhirMCP server with VS Code",
-    "version": "0.1.0",
+    "version": "<your-extension-version>",
     "engines": {
-        "vscode": "^1.74.0"
+        "vscode": "<minimum-vscode-version>"
     },
     "categories": ["Other"],
     "contributes": {
@@ -531,12 +531,15 @@ print(f"Code meaning: {result.get('display', 'Unknown')}")
 1. **PHI mode** — always use `PHI_MODE=safe` for AI integrations. `trusted` returns resources unmasked.
 2. **Configure a principal** — `MCP_SERVICE_PRINCIPAL_ID` plus `MCP_SERVICE_PRINCIPAL_SCOPES`. Grant the narrowest scope that works; `system/*.read` is read-only, and write scopes are separate. `x-restricted/*.read` (Coverage, Claim, ExplanationOfBenefit, Bundle, Binary) never rides along with a read scope — request it only if you need that tier.
 3. **Network security** — the server speaks plain HTTP. Terminate TLS in front of it and restrict access to the port.
-4. **HTTP authentication is a shared secret** — `AUTH_TOKEN` is one static bearer token with no expiry, no rotation and no per-user attribution. **If it is unset the bridge accepts unauthenticated requests.** There is no OAuth2, SMART on FHIR, PKCE or client-credentials support in this repository; `identity.ts` defines the seam a real token issuer would plug into later.
+4. **HTTP authentication is a shared secret** — `AUTH_TOKEN` is one static bearer token with no expiry, no rotation and no per-user attribution. **The server will not start without it (minimum 32 characters) unless `ALLOW_UNAUTHENTICATED_HTTP=true`, which makes the bridge accept unauthenticated requests. It binds `127.0.0.1` by default; change with `HOST`.** There is no OAuth2, SMART on FHIR, PKCE or client-credentials support in this repository; `identity.ts` defines the seam a real token issuer would plug into later.
 5. **Audit logging** — every allowed *and* denied operation is recorded, on stderr by default. Ship and retain that stream; the server does not. The `resourceIdHash` field is a keyed HMAC-SHA256; an earlier revision used an unsalted truncated SHA-256 that was reversible. Audit records still describe PHI access, so retain them accordingly.
-6. **Rate limiting** — present, with a one-minute window per bucket (100 general, 50 search, 20 PHI, 10 write). Thresholds are compiled in, not configurable by environment variable. Two rate-limiter tests currently fail, so verify the behaviour against your own traffic rather than assuming it.
+6. **Rate limiting** — five built-in buckets, each with a one-minute window, keyed on the connection id: `default` 100, `search` 50, `phi_access` 20, `write` 10 and `ip_based` 200. Both entry points also register a sixth bucket, `phi_strict` (10 per minute in `safe`, 20 in `trusted`), which replaces `phi_access` for IDENTIFIABLE and RESTRICTED calls. Thresholds are compiled in, not configurable by environment variable. Verify the behaviour against your own traffic.
 7. **Do not cache `PT_` tokens** — they are per-process and change on restart. An assistant that stores them as patient keys will merge or split records silently.
 8. **Free text is masked** — `note[]`, `code.text`, `dosageInstruction[].text`, `report[].display`, `description` and `presentedForm[].title`/`.url` were previously unmasked on Condition, MedicationRequest, Procedure, CarePlan and DiagnosticReport. Free-text elements are now covered globally rather than per resource type, so a type added later inherits the protection.
 9. **Rebuild before deploying** — a stale `dist/` runs pre-remediation masking code while tests pass.
+10. **Writes go to your upstream** — `fhir.create` and `fhir.update` send the resource to the configured `FHIR_BASE_URL`, with `FHIR_TOKEN` if set. The built-in default is a public demo server, so the server will not start with `FHIR_BASE_URL` unset unless `FHIR_ALLOW_PUBLIC_DEMO=true`. Never point an AI integration at the public demo with real patient data. Writes need the `system/*.write` grant and are refused while audit is off.
+11. **One service identity** — a deployment runs as the configured Principal behind your gateway. A Principal can read every patient the upstream credentials expose, so limit that with the upstream credentials.
+12. **Set `AUDIT_HASH_KEY`** — at least 32 bytes (hex or base64) if you want `resourceIdHash` values comparable across restarts. Audit completeness depends on your log collector.
 
 ## Monitoring AI Usage
 
