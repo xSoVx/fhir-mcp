@@ -34,7 +34,7 @@ describe('http.ts faults', () => {
     // `http.ts` and this file share one module registry after the harness reset, so
     // this is the very `Server` class `http.ts` instantiates. Fail connect() once.
     const { Server } = await import('@modelcontextprotocol/sdk/server/index.js');
-    const secret = 'zz-connect-detail-zz';
+    const secret = 'zz-test-connect-detail-zz';
     const spy = jest.spyOn(Server.prototype, 'connect').mockRejectedValueOnce(new RangeError(secret));
     onCleanup(() => spy.mockRestore());
 

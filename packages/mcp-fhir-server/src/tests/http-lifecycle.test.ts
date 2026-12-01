@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Lifecycle behaviour of the real `src/http.ts` entry point (task 6.5): the idle
  * sweep, the SSE keep-alive comment, the process-level unhandled-rejection
  * handler and the startup banner for an IPv6 bind address.
@@ -96,7 +96,7 @@ describe('http.ts lifecycle', () => {
     const handlers = s.rejectionHandlers();
     expect(handlers.length).toBeGreaterThan(0);
 
-    const secret = 'zz-rejection-detail-zz';
+    const secret = 'zz-test-rejection-detail-zz';
     for (const h of handlers) {
       h(new TypeError(secret), Promise.resolve());
     }
