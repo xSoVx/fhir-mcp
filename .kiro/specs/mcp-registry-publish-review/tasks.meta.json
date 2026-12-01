@@ -1,0 +1,364 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Create the report skeleton and record the baseline": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684314783
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684319291
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684354892
+      }
+    ],
+    "2.1 Fetch the current MCP Registry publishing requirements": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684314879
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684361316
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684429077
+      }
+    ],
+    "3.1 Assess manifest, package metadata and tarball contents": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684314947
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684431100
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684557045
+      }
+    ],
+    "4.1 Compare docs to source and check licensing files": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684315012
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684557224
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684683020
+      }
+    ],
+    "5.1 Assess SDK version, audit results, scripts and build output": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684315075
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684685197
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795685742647
+      }
+    ],
+    "6.1 Trace response paths and review masking modules": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684315156
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795685742822
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795686267699
+      }
+    ],
+    "6.2 Assess PHI in errors and logs, and fixture coverage": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684315215
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795686267825
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795687119805
+      }
+    ],
+    "7.1 Review authorization and identity": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684315266
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795687119956
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795687349642
+      }
+    ],
+    "7.2 Review audit logging and the remaining security modules": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684315325
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795687349734
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795687838541
+      }
+    ],
+    "8.1 Review providers and the tool layer": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684315524
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795687838698
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795688112981
+      }
+    ],
+    "8.2 Review HTTP transport, HTTP bridge and secret scan": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684315578
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795688113063
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795688849820
+      }
+    ],
+    "9.1 Run build and tests and assess security coverage": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684315669
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795688849973
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795689121384
+      }
+    ],
+    "9.2 Review CI and release workflows": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684315752
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795689121478
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795689264476
+      }
+    ],
+    "10. Checkpoint - Confirm all passes are complete": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684315814
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795689264616
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795689344916
+      }
+    ],
+    "11.1 Merge, classify and render the report": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684315873
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795689344983
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795689793078
+      }
+    ],
+    "11.2 Run the self-checks and confirm no repository changes": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684315922
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795689793158
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795689859311
+      }
+    ],
+    "12. Final checkpoint - Report ready for user review": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684316003
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795689859470
+      },
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795689880425
+      }
+    ],
+    "1. Prepare the review": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684354982
+      }
+    ],
+    "2. Registry documentation lookup (pass 0)": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684429158
+      }
+    ],
+    "3. Review pass: Registry publish readiness": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684557140
+      }
+    ],
+    "4. Review pass: Documentation and licensing": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795684683125
+      }
+    ],
+    "5. Review pass: Dependencies and build scripts": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795685742748
+      }
+    ],
+    "6. Review pass: PHI protection": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795687119893
+      }
+    ],
+    "7. Review pass: Authorization, identity and audit": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795687838614
+      }
+    ],
+    "8. Review pass: Providers and transport": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795688849877
+      }
+    ],
+    "9. Review pass: Tests and CI": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795689264546
+      }
+    ],
+    "11. Assemble and verify the Review_Report": [
+      {
+        "executionId": "b1f97525-2c7a-414a-9617-3ac41afeba3e",
+        "chatSessionId": "sess_de943fb7-141c-4791-a012-ed28f88928dc",
+        "timestamp": 1795689859374
+      }
+    ]
+  }
+}
