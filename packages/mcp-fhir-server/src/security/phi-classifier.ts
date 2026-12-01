@@ -2,7 +2,6 @@ import {
   PHILevel,
   PHIClassificationResult,
   MaskingRule,
-  RESOURCE_PHI_MATRIX,
   DEFAULT_MASKING_RULES,
   SENSITIVE_FIELD_PATTERNS,
   GLOBAL_IDENTIFIER_MASKING_RULES,
@@ -10,36 +9,60 @@ import {
   GLOBAL_ATTACHMENT_MASKING_RULES,
   GLOBAL_META_MASKING_RULES,
   GLOBAL_REFERENCE_MASKING_RULES,
-  GLOBAL_FREE_TEXT_MASKING_RULES,
-  NarrativePolicy,
-  PHIClassifierOptions
+  GLOBAL_FREE_TEXT_MASKING_RULES
 } from '../types/phi-types.js';
-import { scrubNarrative } from './narrative-scrubber.js';
+import { levelOf } from '../types/resource-policy.js';
+import { createHash } from 'crypto';
+import type { JsonObject } from './json-types.js';
+
+/** Result of walking a resource's content (see analyzeResourceContent). */
+interface ContentAnalysis {
+  identifiableFields: string[];
+  sensitiveFields: string[];
+  hasPatientReferences: boolean;
+  hasDirectIdentifiers: boolean;
+  hasEmbeddedContent: boolean;
+}
 
 /**
  * PHI Classification Engine
  * Automatically classifies FHIR resources based on their PHI sensitivity level
  */
 export class PHIClassifier {
-  private classificationCache = new Map<string, PHIClassificationResult>();
-  private readonly narrativePolicy: NarrativePolicy;
+  /** Default maximum number of cached classifications. */
+  public static readonly DEFAULT_CACHE_MAX_ENTRIES = 1000;
+  /** Default time-to-live of a cached classification, in milliseconds. */
+  public static readonly DEFAULT_CACHE_TTL_MS = 5 * 60 * 1000;
+
+  // Insertion order of a Map is used as recency order (oldest first).
+  private classificationCache = new Map<string, { result: PHIClassificationResult; expiresAt: number }>();
+  private readonly cacheMaxEntries: number;
+  private readonly cacheTtlMs: number;
+  private cacheHits = 0;
+  private cacheMisses = 0;
 
   /**
-   * @param options.narrativePolicy  `'remove'` (the default) drops
-   *   `DomainResource.text` outright. `'scrub'` rebuilds `text.div` from
-   *   decoded, tag-stripped, PHI-redacted text and marks it generated.
-   *   Anything unrecognised is treated as `'remove'` -- this default fails
-   *   closed.
+   * `DomainResource.text` is always removed (GLOBAL_NARRATIVE_MASKING_RULES).
+   * There is no narrative-scrubbing policy: scrubbing XHTML is a heuristic
+   * and is not shipped.
    */
-  constructor(options: PHIClassifierOptions = {}) {
-    this.narrativePolicy = options.narrativePolicy === 'scrub' ? 'scrub' : 'remove';
+  constructor(cacheOptions: { maxEntries?: number; ttlMs?: number } = {}) {
+    const max = cacheOptions.maxEntries;
+    const ttl = cacheOptions.ttlMs;
+    this.cacheMaxEntries = typeof max === 'number' && Number.isFinite(max) && max >= 0
+      ? Math.floor(max)
+      : PHIClassifier.DEFAULT_CACHE_MAX_ENTRIES;
+    this.cacheTtlMs = typeof ttl === 'number' && Number.isFinite(ttl) && ttl >= 0
+      ? ttl
+      : PHIClassifier.DEFAULT_CACHE_TTL_MS;
   }
 
   /**
    * Classify a FHIR resource for PHI sensitivity
    */
-  public classifyResource(resource: any): PHIClassificationResult {
-    const resourceType = resource.resourceType;
+  public classifyResource(input: unknown): PHIClassificationResult {
+    const resource = input as JsonObject;
+    const resourceType = resource.resourceType as string;
     if (!resourceType) {
       throw new Error('Resource must have a resourceType');
     }
@@ -48,11 +71,19 @@ export class PHIClassifier {
     const cacheKey = this.generateCacheKey(resource);
     const cached = this.classificationCache.get(cacheKey);
     if (cached) {
-      return cached;
+      if (cached.expiresAt > Date.now()) {
+        // Refresh recency (LRU).
+        this.classificationCache.delete(cacheKey);
+        this.classificationCache.set(cacheKey, cached);
+        this.cacheHits++;
+        return cached.result;
+      }
+      this.classificationCache.delete(cacheKey);
     }
+    this.cacheMisses++;
 
     // Get base PHI level from matrix
-    const basePHILevel = RESOURCE_PHI_MATRIX[resourceType] || PHILevel.RESTRICTED;
+    const basePHILevel = levelOf(resourceType);
     
     // Analyze resource content for dynamic classification
     const analysis = this.analyzeResourceContent(resource);
@@ -72,7 +103,7 @@ export class PHIClassifier {
     };
 
     // Cache the result
-    this.classificationCache.set(cacheKey, result);
+    this.storeInCache(cacheKey, result);
     
     return result;
   }
@@ -80,19 +111,15 @@ export class PHIClassifier {
   /**
    * Analyze resource content for sensitive information
    */
-  private analyzeResourceContent(resource: any): {
-    identifiableFields: string[];
-    sensitiveFields: string[];
-    hasPatientReferences: boolean;
-    hasDirectIdentifiers: boolean;
-  } {
+  private analyzeResourceContent(resource: JsonObject): ContentAnalysis {
     const identifiableFields: string[] = [];
     const sensitiveFields: string[] = [];
     let hasPatientReferences = false;
     let hasDirectIdentifiers = false;
+    let hasEmbeddedContent = false;
 
     // Recursive field analysis
-    const analyzeFields = (obj: any, path: string = '') => {
+    const analyzeFields = (obj: unknown, path: string = '') => {
       if (!obj || typeof obj !== 'object') return;
 
       for (const [key, value] of Object.entries(obj)) {
@@ -106,8 +133,25 @@ export class PHIClassifier {
           }
         }
 
-        // Check for direct identifiers
-        if (key === 'identifier' || key === 'id') {
+        // Embedded content that can carry PHI regardless of resource type:
+        // contained resources, narrative XHTML, inline attachment bytes.
+        if (path === '' && key === 'contained' && Array.isArray(value) && value.length > 0) {
+          hasEmbeddedContent = true;
+          identifiableFields.push(fieldPath);
+        }
+        if (path === 'text' && key === 'div' && typeof value === 'string' && value.length > 0) {
+          hasEmbeddedContent = true;
+          identifiableFields.push(fieldPath);
+        }
+        if (key === 'data' && typeof value === 'string' && value.length > 0 &&
+            typeof (obj as JsonObject).contentType === 'string') {
+          hasEmbeddedContent = true;
+          identifiableFields.push(fieldPath);
+        }
+
+        // Check for direct identifiers. The top-level logical id is NOT a
+        // direct identifier (Requirement 4.16); nested id and identifier are.
+        if (key === 'identifier' || (key === 'id' && path !== '')) {
           hasDirectIdentifiers = true;
           identifiableFields.push(fieldPath);
         }
@@ -143,16 +187,22 @@ export class PHIClassifier {
       identifiableFields,
       sensitiveFields,
       hasPatientReferences,
-      hasDirectIdentifiers
+      hasDirectIdentifiers,
+      hasEmbeddedContent
     };
   }
 
   /**
    * Determine final PHI level based on base level and content analysis
    */
-  private determineFinalPHILevel(basePHILevel: PHILevel, analysis: any): PHILevel {
+  private determineFinalPHILevel(basePHILevel: PHILevel, analysis: ContentAnalysis): PHILevel {
     // If resource has patient references, it's at least IDENTIFIABLE
     if (analysis.hasPatientReferences && basePHILevel === PHILevel.NONE) {
+      return PHILevel.IDENTIFIABLE;
+    }
+
+    // Structure-aware: embedded content raises a NONE-level type (Requirement 4.2)
+    if (analysis.hasEmbeddedContent && basePHILevel === PHILevel.NONE) {
       return PHILevel.IDENTIFIABLE;
     }
 
@@ -185,7 +235,7 @@ export class PHIClassifier {
   /**
    * Get masking rules for resource and PHI level
    */
-  private getMaskingRules(resource: any, phiLevel: PHILevel): MaskingRule[] {
+  private getMaskingRules(resource: JsonObject, phiLevel: PHILevel): MaskingRule[] {
     const baseMaskingRules = [...DEFAULT_MASKING_RULES[phiLevel]];
     
     // Add resource-specific masking rules
@@ -197,7 +247,7 @@ export class PHIClassifier {
   /**
    * Get resource-specific masking rules
    */
-  private getResourceSpecificMaskingRules(resource: any): MaskingRule[] {
+  private getResourceSpecificMaskingRules(resource: JsonObject): MaskingRule[] {
     const rules: MaskingRule[] = [];
     const resourceType = resource.resourceType;
 
@@ -296,20 +346,20 @@ export class PHIClassifier {
 
     // Global rules are PREPENDED, so a resource type with no `case` above --
     // and any type added to the matrix later -- still receives them.
-    return [...this.getGlobalMaskingRules(resource), ...rules];
+    return [...this.getGlobalMaskingRules(), ...rules];
   }
 
   /**
    * Masking rules applied to every resource regardless of type.
    *
    * These are the defence-in-depth layer. They are intentionally independent
-   * of both `RESOURCE_PHI_MATRIX` and the `switch` above, so that adding a new
+   * of both the resource policy (`levelOf`) and the `switch` above, so that adding a new
    * resource type cannot silently omit them.
    */
-  private getGlobalMaskingRules(resource: any): MaskingRule[] {
+  private getGlobalMaskingRules(): MaskingRule[] {
     return [
       ...GLOBAL_IDENTIFIER_MASKING_RULES,
-      ...this.getNarrativeMaskingRules(resource),
+      ...GLOBAL_NARRATIVE_MASKING_RULES,
       ...GLOBAL_ATTACHMENT_MASKING_RULES,
       ...GLOBAL_META_MASKING_RULES,
       // Person-valued References. Hoisted out of the per-type `switch` below
@@ -334,50 +384,28 @@ export class PHIClassifier {
   }
 
   /**
-   * Narrative rules for this classifier's policy.
+   * The fail-closed rule set: the RESTRICTED defaults plus every global rule.
    *
-   * Default (`'remove'`): drop `text` entirely.
-   * `'scrub'`: replace `text.div` with a decoded, tag-stripped, PHI-redacted
-   * rebuild and set `text.status` to `generated`. Anything the scrubber cannot
-   * produce a div for falls back to removal -- the fallback is closed.
+   * Used when rule selection for a nested resource cannot be completed (for
+   * example classification throws on a malformed child). It never inspects
+   * the resource, so it cannot throw on one.
    */
-  private getNarrativeMaskingRules(resource: any): MaskingRule[] {
-    if (this.narrativePolicy !== 'scrub') {
-      return [...GLOBAL_NARRATIVE_MASKING_RULES];
-    }
-
-    const div = resource && resource.text ? resource.text.div : undefined;
-    if (typeof div !== 'string' || div.length === 0) {
-      return [...GLOBAL_NARRATIVE_MASKING_RULES];
-    }
-
-    const scrubbed = scrubNarrative(div);
-    if (!scrubbed.div) {
-      return [...GLOBAL_NARRATIVE_MASKING_RULES];
-    }
-
+  public getRestrictedMaskingRules(): MaskingRule[] {
     return [
-      { field: 'text.div', maskingType: 'replace', replacement: scrubbed.div },
-      { field: 'text.status', maskingType: 'replace', replacement: 'generated' }
+      ...DEFAULT_MASKING_RULES[PHILevel.RESTRICTED],
+      ...this.getGlobalMaskingRules()
     ];
-  }
-
-  /**
-   * Narrative policy in force for this classifier instance.
-   */
-  public getNarrativePolicy(): NarrativePolicy {
-    return this.narrativePolicy;
   }
 
   /**
    * Calculate risk score for resource access
    */
-  private calculateRiskScore(resource: any, analysis: any): number {
+  private calculateRiskScore(resource: JsonObject, analysis: ContentAnalysis): number {
     let riskScore = 0;
 
     // Base score by resource type
-    const resourceType = resource.resourceType;
-    const phiLevel = RESOURCE_PHI_MATRIX[resourceType] || PHILevel.RESTRICTED;
+    const resourceType = resource.resourceType as string;
+    const phiLevel = levelOf(resourceType);
     
     switch (phiLevel) {
       case PHILevel.NONE: riskScore += 0; break;
@@ -405,25 +433,37 @@ export class PHIClassifier {
   /**
    * Generate cache key for resource
    */
-  private generateCacheKey(resource: any): string {
-    const resourceType = resource.resourceType;
-    const resourceId = resource.id || 'unknown';
-    const resourceHash = this.hashObject(resource);
-    return `${resourceType}:${resourceId}:${resourceHash}`;
+  private generateCacheKey(resource: JsonObject): string {
+    // Full SHA-256 (256 bits) over the whole resource. The key holds no
+    // resource id or content, so it is safe to keep in memory.
+    return createHash('sha256')
+      .update(String(resource.resourceType))
+      .update('\0')
+      .update(JSON.stringify(resource))
+      .digest('hex');
   }
 
   /**
-   * Simple hash function for cache keys
+   * Insert a result, dropping expired entries and then the least recently
+   * used ones so the entry count never exceeds the configured bound.
    */
-  private hashObject(obj: any): string {
-    const str = JSON.stringify(obj);
-    let hash = 0;
-    for (let i = 0; i < str.length; i++) {
-      const char = str.charCodeAt(i);
-      hash = ((hash << 5) - hash) + char;
-      hash = hash & hash; // Convert to 32-bit integer
+  private storeInCache(key: string, result: PHIClassificationResult): void {
+    if (this.cacheMaxEntries === 0 || this.cacheTtlMs === 0) {
+      return;
     }
-    return hash.toString(36);
+    const now = Date.now();
+    this.classificationCache.delete(key);
+    if (this.classificationCache.size >= this.cacheMaxEntries) {
+      for (const [k, entry] of this.classificationCache) {
+        if (entry.expiresAt <= now) this.classificationCache.delete(k);
+      }
+    }
+    while (this.classificationCache.size >= this.cacheMaxEntries) {
+      const oldest = this.classificationCache.keys().next();
+      if (oldest.done) break;
+      this.classificationCache.delete(oldest.value);
+    }
+    this.classificationCache.set(key, { result, expiresAt: now + this.cacheTtlMs });
   }
 
   /**
@@ -431,15 +471,18 @@ export class PHIClassifier {
    */
   public clearCache(): void {
     this.classificationCache.clear();
+    this.cacheHits = 0;
+    this.cacheMisses = 0;
   }
 
   /**
    * Get cache statistics
    */
   public getCacheStats(): { size: number; hitRate: number } {
+    const lookups = this.cacheHits + this.cacheMisses;
     return {
       size: this.classificationCache.size,
-      hitRate: 0 // TODO: Implement hit rate tracking
+      hitRate: lookups === 0 ? 0 : this.cacheHits / lookups
     };
   }
 }

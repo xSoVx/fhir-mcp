@@ -5,83 +5,230 @@ on:
     tags:
       - 'v*'
 
+# Least privilege by default. Only the publish job elevates (see below).
+permissions:
+  contents: read
+
+# Third-party actions are pinned to commit SHAs (tag shown in the trailing comment):
+#   actions/checkout        v4.3.1 -> 34e114876b0b11c390a56381ad16ebd13914f8d5
+#   actions/setup-node      v4.4.0 -> 49933ea5288caeca8642d1e84afbd3f7d6820020
+#   actions/upload-artifact v4.6.2 -> ea165f8d65b6e75b540449e92b4886f43607fa02
+#   sigstore/cosign-installer v4.1.3 -> 756fe2d284c7292c4e9b62c8a28f1e5629c59532
+#   softprops/action-gh-release v3.0.4 -> 8a0cd651e5b2365bd640854a3fa5dfc70e4875f3
+
 jobs:
-  release:
+  # Reuses the exact CI checks: npm ci, typecheck, test typecheck, build, lint and
+  # the Quality_Gate (test:gate). The network smoke script is NOT part of release;
+  # it lives in smoke.yml.
+  checks:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+
+  verify:
     runs-on: ubuntu-latest
-    
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      # The tag is attacker-influenced input: it only ever reaches the shell via env.
+      TAG_NAME: ${{ github.ref_name }}
+      COMMIT_SHA: ${{ github.sha }}
+
     steps:
-    - name: Checkout code
-      uses: actions/checkout@v4
+    - name: Checkout code (full history for the ancestry check)
+      uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       with:
         fetch-depth: 0
-        
-    - name: Use Node.js 20
-      uses: actions/setup-node@v4
+        persist-credentials: false
+
+    - name: Validate tag and compare with package and manifest versions
+      id: version
+      run: |
+        set -euo pipefail
+        semver_re='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'
+
+        if [[ "${TAG_NAME}" != v* ]]; then
+          echo "::error::Tag '${TAG_NAME}' does not start with 'v'"; exit 1
+        fi
+        tag_version="${TAG_NAME#v}"
+        if ! [[ "${tag_version}" =~ ${semver_re} ]]; then
+          echo "::error::Tag version is not a valid semantic version"; exit 1
+        fi
+
+        pkg_version="$(node -p "require('./packages/mcp-fhir-server/package.json').version")"
+        manifest_versions="$(node -e '
+          const m = require("./server.json");
+          const v = [m.version, ...(m.packages || []).map((p) => p.version)];
+          console.log(v.join(" "));
+        ')"
+
+        if [ "${tag_version}" != "${pkg_version}" ]; then
+          echo "::error::Tag version (${tag_version}) != packages/mcp-fhir-server/package.json version (${pkg_version})"; exit 1
+        fi
+        for mv in ${manifest_versions}; do
+          if [ "${mv}" != "${tag_version}" ]; then
+            echo "::error::Tag version (${tag_version}) != server.json version (${mv})"; exit 1
+          fi
+        done
+
+        echo "version=${tag_version}" >> "$GITHUB_OUTPUT"
+        echo "OK: tag, package.json and server.json all at ${tag_version}"
+
+    - name: Require tagged commit to be an ancestor of origin/main
+      run: |
+        set -euo pipefail
+        git rev-parse --verify --quiet refs/remotes/origin/main > /dev/null \
+          || { echo "::error::origin/main is not available in the checkout"; exit 1; }
+        if ! git merge-base --is-ancestor "${COMMIT_SHA}" origin/main; then
+          echo "::error::Tagged commit ${COMMIT_SHA} is not an ancestor of origin/main"; exit 1
+        fi
+        echo "OK: ${COMMIT_SHA} is reachable from origin/main"
+
+    # Fail early on missing release notes; publish regenerates the same file.
+    - name: Require non-empty changelog notes for this version
+      env:
+        VERSION: ${{ steps.version.outputs.version }}
+      run: |
+        set -euo pipefail
+        awk -v v="${VERSION}" '
+          BEGIN { h = "## [" v "]" }
+          index($0, h) == 1 { found = 1; next }
+          found && /^## \[/ { exit }
+          found { print }
+        ' CHANGELOG.md > changelog-body.md
+        if ! grep -q '[^[:space:]]' changelog-body.md; then
+          echo "::error::CHANGELOG.md has no (or empty) '## [${VERSION}]' section"; exit 1
+        fi
+        echo "OK: changelog notes found ($(wc -l < changelog-body.md) lines)"
+
+  publish:
+    needs: [checks, verify]
+    runs-on: ubuntu-latest
+    # Protected environment: configure required reviewers and the NPM_TOKEN secret on it.
+    environment: mcp-registry-publish
+    # Serialise releases; never cancel one that is already publishing.
+    concurrency:
+      group: release
+      cancel-in-progress: false
+    permissions:
+      contents: write   # create the GitHub release
+      id-token: write   # npm provenance + mcp-publisher github-oidc login (this job only)
+    env:
+      VERSION: ${{ needs.verify.outputs.version }}
+      TAG_NAME: ${{ github.ref_name }}
+      # Pinned mcp-publisher (modelcontextprotocol/registry release v1.8.16).
+      MCP_PUBLISHER_VERSION: 1.8.16
+      MCP_PUBLISHER_SHA256: 6e2f799550cf843c6fd3350498d56cc49be3dc0af1e6237eb0e6435c7a9d5c05
+      # Identity that signed the release assets (read from the Sigstore bundle's
+      # certificate: the registry repo's Release workflow at the version tag).
+      MCP_PUBLISHER_SIGNER: https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/v1.8.16
+      MCP_PUBLISHER_OIDC_ISSUER: https://token.actions.githubusercontent.com
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
       with:
-        node-version: '20'
+        persist-credentials: false
+
+    - name: Use Node.js 20.x
+      uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      with:
+        node-version: 20.x
         cache: 'npm'
-        
+        registry-url: 'https://registry.npmjs.org'
+
     - name: Install dependencies
       run: npm ci
-      
+
     - name: Build project
       run: npm run build
-      
-    - name: Run tests
-      run: node test-basic-functionality.js
-      
-    - name: Extract version from tag
-      id: version
-      run: echo "version=${GITHUB_REF#refs/tags/v}" >> $GITHUB_OUTPUT
-      
-    - name: Generate changelog
-      id: changelog
+
+    - name: Pack release tarball
       run: |
-        # Extract changelog for this version
-        VERSION=${{ steps.version.outputs.version }}
-        CHANGELOG=$(sed -n "/## \[$VERSION\]/,/## \[/p" CHANGELOG.md | head -n -1 | tail -n +2)
-        echo "changelog<<EOF" >> $GITHUB_OUTPUT
-        echo "$CHANGELOG" >> $GITHUB_OUTPUT
-        echo "EOF" >> $GITHUB_OUTPUT
-        
-    - name: Create GitHub Release
-      uses: actions/create-release@v1
+        set -euo pipefail
+        mkdir -p release-artifacts
+        npm pack -w @fhir-mcp/server --pack-destination release-artifacts
+        ls -l release-artifacts
+        test "$(ls release-artifacts/*.tgz | wc -l)" -eq 1
+
+    - name: Upload release tarball
+      uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      with:
+        name: fhir-mcp-server-${{ env.VERSION }}
+        path: release-artifacts/*.tgz
+        if-no-files-found: error
+
+    - name: Publish to npm (with provenance)
       env:
-        GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      run: |
+        set -euo pipefail
+        # Pre-release versions must not take the default `latest` dist-tag.
+        tag_args=()
+        if [[ "${VERSION}" == *-* ]]; then tag_args=(--tag next); fi
+        npm publish -w @fhir-mcp/server --access public --provenance "${tag_args[@]}"
+
+    - name: Install cosign
+      uses: sigstore/cosign-installer@756fe2d284c7292c4e9b62c8a28f1e5629c59532 # v4.1.3
       with:
-        tag_name: ${{ github.ref }}
-        release_name: Release v${{ steps.version.outputs.version }}
-        body: |
-          ## FhirMCP v${{ steps.version.outputs.version }}
-          
-          ${{ steps.changelog.outputs.changelog }}
-          
-          ### Installation
-          ```bash
-          git clone https://github.com/${{ github.repository }}.git
-          cd fhir-mcp
-          npm install
-          npm run build
-          ```
-          
-          ### Quick Start
-          ```bash
-          cd packages/mcp-fhir-server
-          npm start
-          ```
-          
-          See [QUICKSTART.md](https://github.com/${{ github.repository }}/blob/v${{ steps.version.outputs.version }}/docs/QUICKSTART.md) for detailed setup instructions.
-          
-        draft: false
-        prerelease: false
-        
-    - name: Archive build artifacts
-      uses: actions/upload-artifact@v3
+        cosign-release: v3.1.4
+
+    - name: Install mcp-publisher (pinned, checksum and Sigstore verified)
+      run: |
+        set -euo pipefail
+        base="https://github.com/modelcontextprotocol/registry/releases/download/v${MCP_PUBLISHER_VERSION}"
+        asset="mcp-publisher_linux_amd64.tar.gz"
+        curl -fsSL -o "${asset}" "${base}/${asset}"
+        curl -fsSL -o "${asset}.sigstore.json" "${base}/${asset}.sigstore.json"
+        echo "${MCP_PUBLISHER_SHA256}  ${asset}" | sha256sum -c -
+        cosign verify-blob "${asset}" \
+          --bundle "${asset}.sigstore.json" \
+          --certificate-identity "${MCP_PUBLISHER_SIGNER}" \
+          --certificate-oidc-issuer "${MCP_PUBLISHER_OIDC_ISSUER}"
+        tar -xzf "${asset}" mcp-publisher
+        ./mcp-publisher --help > /dev/null
+
+    - name: Validate server.json
+      run: ./mcp-publisher validate
+
+    - name: Log in to the MCP Registry (GitHub OIDC)
+      run: ./mcp-publisher login github-oidc
+
+    - name: Publish to the MCP Registry
+      run: ./mcp-publisher publish
+
+    - name: Build release notes
+      run: |
+        set -euo pipefail
+        awk -v v="${VERSION}" '
+          BEGIN { h = "## [" v "]" }
+          index($0, h) == 1 { found = 1; next }
+          found && /^## \[/ { exit }
+          found { print }
+        ' CHANGELOG.md > changelog-body.md
+        if ! grep -q '[^[:space:]]' changelog-body.md; then
+          echo "::error::CHANGELOG.md has no (or empty) '## [${VERSION}]' section"; exit 1
+        fi
+        npm_name="$(node -p "require('./packages/mcp-fhir-server/package.json').name")"
+        manifest_name="$(node -p "require('./server.json').name")"
+        {
+          echo "## FhirMCP v${VERSION}"
+          echo
+          echo "- npm package: [\`${npm_name}@${VERSION}\`](https://www.npmjs.com/package/${npm_name}/v/${VERSION})"
+          echo "- MCP Registry name: \`${manifest_name}\`"
+          echo "- Attached: the \`npm pack\` tarball published to npm"
+          echo
+          cat changelog-body.md
+        } > release-notes.md
+
+    - name: Create GitHub release
+      uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
       with:
-        name: fhir-mcp-v${{ steps.version.outputs.version }}
-        path: |
-          packages/mcp-fhir-server/dist/
-          packages/mcp-fhir-server/package.json
-          docs/
-          README.md
-          LICENSE
+        tag_name: ${{ github.ref_name }}
+        name: v${{ env.VERSION }}
+        body_path: release-notes.md
+        files: release-artifacts/*.tgz
+        fail_on_unmatched_files: true
+        prerelease: ${{ contains(env.VERSION, '-') }}

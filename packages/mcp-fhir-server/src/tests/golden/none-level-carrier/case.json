@@ -1,0 +1,11 @@
+{
+  "description": "ValueSet is a NONE_Level_Type but carries the canary in free text (description, note, compose concept display) and in an identifier. NONE-level resources are allowed but never unmasked, so the output must be masked and carry no canary. The coding structure must survive.",
+  "path": "guard",
+  "user": "clinician",
+  "mode": "safe",
+  "surfaces": [
+    "description",
+    "identifier",
+    "compose.include[].concept[].display"
+  ]
+}

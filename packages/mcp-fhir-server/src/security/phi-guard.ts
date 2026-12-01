@@ -50,7 +50,6 @@ export function parsePhiGuardMode(value: unknown, source = 'config.mode'): PhiGu
 }
 
 export class PhiGuard {
-  private config: PhiGuardConfig;
   private readonly auditLogger: AuditLogger;
   private readonly phiAuthEngine: PHIAuthorizationEngine;
 
@@ -73,15 +72,13 @@ export class PhiGuard {
     const mode = parsePhiGuardMode(config?.mode);
 
     this.auditLogger = auditLogger;
-    this.config = { ...config, mode };
     this.engineEnabled = mode !== 'trusted';
     this.engineMode = ENGINE_MODE_BY_GUARD_MODE[mode];
 
     const phiConfig: PHIProtectionConfig = {
       enabled: this.engineEnabled,
       mode: this.engineMode,
-      allowEmergencyAccess: true,
-      emergencyAccessDurationMinutes: 30,
+      allowEmergencyAccess: false,
       auditAllAccess: true,
       defaultMaskingRules: [],
       resourceOverrides: {}
@@ -93,11 +90,12 @@ export class PhiGuard {
   }
 
   /**
-   * Enhanced authorization check using PHI engine.
+   * Authorization check and structural masking using the PHI engine.
    *
-   * Always routes through the authorization engine. The previous legacy
-   * `maskResource()` fall-through has been removed: it was only reachable when
-   * the engine was absent, which can no longer happen.
+   * The authorization engine is the only masking path. The legacy public
+   * `maskResource()` (substring-based, bypassed the structural passes) and its
+   * helpers have been deleted. Every allowed resource, of every PHI level
+   * including NONE, goes through the masking engine.
    */
   async authorizeAndMaskResource(
     resource: FhirResource,
@@ -148,138 +146,6 @@ export class PhiGuard {
         reason: 'PHI_AUTHORIZATION_FAILED'
       };
     }
-  }
-
-  maskResource(resource: FhirResource): FhirResource {
-    if (this.config.mode === 'trusted') {
-      return resource;
-    }
-
-    const masked = JSON.parse(JSON.stringify(resource));
-    
-    // Apply field removal
-    this.config.removeFields.forEach(field => {
-      this.removeField(masked, field);
-    });
-
-    // Apply field masking
-    this.config.maskFields.forEach(field => {
-      this.maskField(masked, field);
-    });
-
-    // Apply standard PHI safeguards for 'safe' mode
-    if (this.config.mode === 'safe') {
-      this.applySafeguards(masked);
-    }
-
-    return masked;
-  }
-
-  private removeField(obj: any, fieldPath: string) {
-    const parts = fieldPath.split('.');
-    let current = obj;
-    
-    for (let i = 0; i < parts.length - 1; i++) {
-      if (!current[parts[i]]) return;
-      current = current[parts[i]];
-    }
-    
-    delete current[parts[parts.length - 1]];
-  }
-
-  private maskField(obj: any, fieldPath: string) {
-    const parts = fieldPath.split('.');
-    let current = obj;
-    
-    for (let i = 0; i < parts.length - 1; i++) {
-      if (!current[parts[i]]) return;
-      current = current[parts[i]];
-    }
-    
-    const lastPart = parts[parts.length - 1];
-    if (current[lastPart]) {
-      current[lastPart] = '***MASKED***';
-    }
-  }
-
-  private applySafeguards(resource: any) {
-    // Mask names
-    if (resource.name) {
-      if (Array.isArray(resource.name)) {
-        resource.name.forEach((name: any) => this.maskName(name));
-      } else {
-        this.maskName(resource.name);
-      }
-    }
-
-    // Convert birthDate to age
-    if (resource.birthDate) {
-      const birthYear = new Date(resource.birthDate).getFullYear();
-      const currentYear = new Date().getFullYear();
-      resource.age = currentYear - birthYear;
-      delete resource.birthDate;
-    }
-
-    // Mask addresses
-    if (resource.address) {
-      if (Array.isArray(resource.address)) {
-        resource.address.forEach((addr: any) => this.maskAddress(addr));
-      } else {
-        this.maskAddress(resource.address);
-      }
-    }
-
-    // Remove government identifiers
-    if (resource.identifier) {
-      resource.identifier = resource.identifier.filter((id: any) => {
-        const system = id.system?.toLowerCase() || '';
-        return !system.includes('ssn') && 
-               !system.includes('social') && 
-               !system.includes('government') &&
-               !system.includes('national');
-      });
-    }
-
-    // Mask telecom
-    if (resource.telecom) {
-      if (Array.isArray(resource.telecom)) {
-        resource.telecom.forEach((tel: any) => {
-          if (tel.value) tel.value = '***MASKED***';
-        });
-      }
-    }
-
-    // Recursively apply to nested resources
-    Object.keys(resource).forEach(key => {
-      if (typeof resource[key] === 'object' && resource[key] !== null) {
-        if (Array.isArray(resource[key])) {
-          resource[key].forEach((item: any) => {
-            if (typeof item === 'object') {
-              this.applySafeguards(item);
-            }
-          });
-        } else {
-          this.applySafeguards(resource[key]);
-        }
-      }
-    });
-  }
-
-  private maskName(name: any) {
-    if (name.given) {
-      name.given = name.given.map(() => '***');
-    }
-    if (name.family) {
-      name.family = '***';
-    }
-  }
-
-  private maskAddress(address: any) {
-    if (address.line) {
-      address.line = ['***MASKED***'];
-    }
-    if (address.city) address.city = '***';
-    if (address.postalCode) address.postalCode = '***';
   }
 }
 

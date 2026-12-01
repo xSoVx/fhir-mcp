@@ -35,26 +35,30 @@ import {
  *
  * READ THIS BEFORE REGENERATING
  * -----------------------------
- * The expected files record CURRENT, STILL-LEAKY behaviour on purpose. Several
- * of them contain the canary. That is the design: when a remediation lane
- * changes a masking rule, the change shows up as an explicit, reviewable diff
- * in a checked-in file rather than as silence.
+ * The corpus records NO LEAK. Every expected file has `canaryLeaks` all
+ * `false`, and ANY `true` IN `canaryLeaks` IS A REGRESSION -- never a value to
+ * record. Do not regenerate over a leak: fix the masking rule instead. (Earlier
+ * revisions of this corpus recorded leaky behaviour on purpose; that state no
+ * longer exists.)
  *
- * So a red golden case is not automatically a bug. It means output changed,
- * and someone has to look at the diff and say whether the change was intended.
- * Regenerate with `npm run golden:update -w @fhir-mcp/server`, then read the
- * diff line by line before committing it. Never regenerate in CI.
+ * Every case runs through the production path: `path: guard`, `mode: safe`,
+ * with the user the case names. Cases with `"expect": "denied"` assert that the
+ * call is refused and that no resource is returned at all.
+ *
+ * A red golden case still needs a human: output changed, and someone has to
+ * read the diff and say whether the change was intended. Regenerate with
+ * `npm run golden:update -w @fhir-mcp/server`, then read the diff line by line
+ * and confirm every `canaryLeaks` value is `false` before committing it.
+ * Never regenerate in CI.
  *
  * HASH STABILITY
  * --------------
  * Hashed values are stored as the placeholder "<<HASH>>", never as a literal
- * digest. Two reasons. Today's hash is an unsalted sha256 prefix, so writing
- * it down would bake a rainbow-table-able digest of a real identifier into the
- * repo. And T2.2 replaces it with an HMAC under a per-session key, at which
- * point literal digests stop being reproducible at all and the whole corpus
- * would need regenerating for a change that is not about any of these cases.
- * The placeholder matches both the current 16-hex form and the planned
- * PT_xxxxxxxxxxxx form, so T2.2 lands without touching these files.
+ * digest, so the corpus survives any change of hashing scheme. Pseudonyms are
+ * already HMAC tokens under a per-session key, which are not reproducible
+ * across runs at all; a literal value could not be checked in.
+ * The placeholder matches the PT_xxxxxxxxxxxx token forms (and the legacy
+ * 16-hex form, kept so a regression to it is still recognised and compared).
  */
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -91,6 +95,8 @@ interface GoldenCase {
   path: 'guard' | 'engine';
   user: 'none' | 'clinician' | 'restricted';
   mode: string;
+  /** 'denied': the call must be refused and return no resource. Default: masked. */
+  expect?: 'masked' | 'denied';
   surfaces: string[];
 }
 
@@ -163,7 +169,7 @@ describe('golden corpus', () => {
     // Guards against the corpus silently evaporating -- a directory rename or
     // a bad glob would otherwise turn every check below into zero checks, and
     // an empty suite passes.
-    expect(caseNames.length).toBeGreaterThanOrEqual(6);
+    expect(caseNames.length).toBeGreaterThanOrEqual(8);
   });
 
   test('it is hermetic', () => {
@@ -189,15 +195,37 @@ describe('golden corpus', () => {
     test(def.description.split('.')[0], async () => {
       const outcome = await runCase(name, def, input);
 
+      if (def.expect === 'denied') {
+        // An explicitly declared denial case (e.g. the anonymous caller). The
+        // denial itself is the asserted behaviour, so the anti-vacuity guard
+        // below does not apply -- but nothing may come back with it.
+        expect(outcome.authorized).toBe(false);
+        expect(outcome.maskedResource).toBeUndefined();
+        const denied = { authorized: false, canaryLeaks: leakReport(outcome.maskedResource) };
+        if (UPDATE) {
+          writeFileSync(expectedPath, JSON.stringify(denied, null, 2) + '\n', 'utf8');
+          return;
+        }
+        expect(existsSync(expectedPath)).toBe(true);
+        expect(denied).toEqual(readJson(expectedPath));
+        return;
+      }
+
       // Anti-vacuity: a golden file recorded from a BLOCKED call would be a
       // snapshot of nothing, and would keep matching forever no matter what
-      // the masking rules did.
+      // the masking rules did. Only cases that declare `expect: "denied"` may
+      // record a block.
       expectMaskingEngineRan(outcome);
 
       const actual = {
         masked: placeholderiseHashes(normalise(outcome.maskedResource)),
         canaryLeaks: leakReport(outcome.maskedResource)
       };
+
+      // Any `true` in canaryLeaks is a regression, whatever the expected file
+      // says: asserted outright, BEFORE anything is written, so a leak can
+      // never be "recorded" by regenerating.
+      expect(actual.canaryLeaks).toEqual({ plaintext: false, numericEntities: false, base64: false });
 
       if (UPDATE) {
         writeFileSync(expectedPath, JSON.stringify(actual, null, 2) + '\n', 'utf8');

@@ -1,0 +1,99 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.xSoVx/fhir-mcp",
+  "description": "FHIR MCP server with PHI masking and audit logging. One deployment, one service identity.",
+  "version": "1.0.0",
+  "repository": {
+    "url": "https://github.com/xSoVx/fhir-mcp",
+    "source": "github"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@fhir-mcp/server",
+      "version": "1.0.0",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "FHIR_BASE_URL",
+          "description": "Base URL of the upstream FHIR R4 server, for example https://fhir.example.org/fhir. The server exits at startup if it is unset (unless FHIR_ALLOW_PUBLIC_DEMO=true), contains embedded credentials, or uses http: on a non-loopback host (unless ALLOW_INSECURE_UPSTREAM=true).",
+          "isRequired": true
+        },
+        {
+          "name": "FHIR_ALLOW_PUBLIC_DEMO",
+          "description": "Set to true to start with FHIR_BASE_URL unset, using the public demo server https://hapi.fhir.org/baseR4. Writes (fhir.create, fhir.update) then go to that public server. A FHIR_TOKEN with the default URL always exits."
+        },
+        {
+          "name": "ALLOW_INSECURE_UPSTREAM",
+          "description": "Set to true to permit an http: upstream URL on a non-loopback host. Loopback hosts are always allowed."
+        },
+        {
+          "name": "FHIR_TOKEN",
+          "description": "Bearer token sent to the upstream FHIR server. Optional.",
+          "isSecret": true
+        },
+        {
+          "name": "TERMINOLOGY_TOKEN",
+          "description": "Bearer token sent to the terminology server. Optional.",
+          "isSecret": true
+        },
+        {
+          "name": "AUDIT_HASH_KEY",
+          "description": "Key used to hash identifiers in audit records. Minimum 32 bytes, hex or base64. A random per-process key is used when unset.",
+          "isSecret": true
+        },
+        {
+          "name": "AUTH_TOKEN",
+          "description": "Bearer token for the HTTP transport, minimum 32 characters. One deployment runs as one service identity; list several distinct comma-separated tokens (with matching MCP_SERVICE_PRINCIPAL_ID entries) for separate identities. HTTP mode exits at startup if it is unset or shorter, unless ALLOW_UNAUTHENTICATED_HTTP=true. Not used by stdio.",
+          "isSecret": true
+        },
+        {
+          "name": "ALLOW_UNAUTHENTICATED_HTTP",
+          "description": "Set to true to let the HTTP transport start without AUTH_TOKEN (open bridge, no principal bound). A configured token shorter than 32 characters is still rejected. Not used by stdio."
+        },
+        {
+          "name": "HOST",
+          "description": "HTTP transport bind address. Defaults to 127.0.0.1. Use 0.0.0.0 only behind a gateway and set ALLOWED_HOSTS. Not used by stdio."
+        },
+        {
+          "name": "ALLOWED_HOSTS",
+          "description": "Comma-separated extra Host header values accepted by the HTTP transport; others get 403. Not used by stdio."
+        },
+        {
+          "name": "ALLOWED_ORIGINS",
+          "description": "Comma-separated browser origins accepted (and given CORS headers) by the HTTP transport; any other Origin gets 403. Not used by stdio."
+        },
+        {
+          "name": "TERMINOLOGY_BASE_URL",
+          "description": "Base URL of the terminology server. Optional; defaults to the public https://tx.fhir.org/r4. Validated like FHIR_BASE_URL. A TERMINOLOGY_TOKEN with the default URL exits at startup."
+        },
+        {
+          "name": "PHI_MODE",
+          "description": "PHI handling mode. safe (default) masks PHI in responses (pseudonymised output). trusted disables masking and PHI authorization and requires PHI_TRUSTED_MODE_ACK=true."
+        },
+        {
+          "name": "PHI_TRUSTED_MODE_ACK",
+          "description": "Set to true to acknowledge that PHI_MODE=trusted disables PHI masking. Without it the server exits at startup when PHI_MODE=trusted. Ignored in safe mode."
+        },
+        {
+          "name": "ENABLE_AUDIT",
+          "description": "Set to false to disable audit logging. Enabled by default."
+        },
+        {
+          "name": "MCP_SERVICE_PRINCIPAL_ID",
+          "description": "Identifier of the service principal on whose behalf requests are made."
+        },
+        {
+          "name": "MCP_SERVICE_PRINCIPAL_SCOPES",
+          "description": "Space or comma separated scopes granted to the service principal."
+        },
+        {
+          "name": "AUDIT_SINK",
+          "description": "Destination for audit records, for example stderr or a file path."
+        }
+      ]
+    }
+  ]
+}

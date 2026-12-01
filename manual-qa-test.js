@@ -15,7 +15,7 @@ class ManualQATester {
   }
 
   async runFullQATest() {
-    console.log('🔍 COMPREHENSIVE QA TEST SUITE FOR FHIR-MCP SERVER');
+    console.log('COMPREHENSIVE QA TEST SUITE FOR FHIR-MCP SERVER');
     console.log('=================================================\n');
     
     // Static Analysis
@@ -34,7 +34,7 @@ class ManualQATester {
   }
 
   async performStaticAnalysis() {
-    console.log('📋 STATIC CODE ANALYSIS');
+    console.log('STATIC CODE ANALYSIS');
     console.log('=======================\n');
     
     // Test 1: Check for potential null/undefined issues
@@ -49,11 +49,11 @@ class ManualQATester {
     // Test 4: Check async/await usage
     this.addTestResult('Async/Await Pattern Check', this.checkAsyncPatterns());
     
-    console.log('✅ Static analysis completed\n');
+    console.log('Static analysis completed\n');
   }
 
   async testFunctionLogic() {
-    console.log('⚙️  FUNCTION LOGIC TESTING');
+    console.log('FUNCTION LOGIC TESTING');
     console.log('==========================\n');
     
     // Test core functions without external dependencies
@@ -62,28 +62,28 @@ class ManualQATester {
     this.testSchemaValidation();
     this.testUrlConstruction();
     
-    console.log('✅ Function logic testing completed\n');
+    console.log('Function logic testing completed\n');
   }
 
   async testSecurityFeatures() {
-    console.log('🔒 SECURITY FEATURE TESTING');
+    console.log('SECURITY FEATURE TESTING');
     console.log('============================\n');
     
     this.testPhiMasking();
     this.testAuditDataRedaction();
     this.testSensitiveFieldHandling();
     
-    console.log('✅ Security testing completed\n');
+    console.log('Security testing completed\n');
   }
 
   async testConfigurationHandling() {
-    console.log('⚙️  CONFIGURATION TESTING');
+    console.log('CONFIGURATION TESTING');
     console.log('=========================\n');
     
     this.testEnvironmentVariableHandling();
     this.testDefaultConfiguration();
     
-    console.log('✅ Configuration testing completed\n');
+    console.log('Configuration testing completed\n');
   }
 
   checkNullSafety() {
@@ -139,7 +139,7 @@ class ManualQATester {
   }
 
   testPhiGuardFunctions() {
-    console.log('🛡️  Testing PHI Guard Functions...');
+    console.log('Testing PHI Guard Functions...');
     
     // Test maskResource function logic
     const testResource = {
@@ -208,7 +208,7 @@ class ManualQATester {
   }
 
   testAuditLoggerFunctions() {
-    console.log('📝 Testing Audit Logger Functions...');
+    console.log('Testing Audit Logger Functions...');
     
     const AuditLogger = require('./packages/mcp-fhir-server/dist/security/audit-logger.js').AuditLogger;
     
@@ -264,7 +264,7 @@ class ManualQATester {
   }
 
   testSchemaValidation() {
-    console.log('📋 Testing Schema Validation...');
+    console.log('Testing Schema Validation...');
     
     try {
       const schemas = require('./packages/mcp-fhir-server/dist/tools/schemas.js');
@@ -303,7 +303,7 @@ class ManualQATester {
   }
 
   testUrlConstruction() {
-    console.log('🌐 Testing URL Construction...');
+    console.log('Testing URL Construction...');
     
     // Test baseURL cleaning
     const testUrls = [
@@ -323,7 +323,7 @@ class ManualQATester {
   }
 
   testPhiMasking() {
-    console.log('🔒 Testing PHI Masking Patterns...');
+    console.log('Testing PHI Masking Patterns...');
     
     // Test different masking scenarios
     const scenarios = [
@@ -341,7 +341,7 @@ class ManualQATester {
   }
 
   testAuditDataRedaction() {
-    console.log('📝 Testing Audit Data Redaction...');
+    console.log('Testing Audit Data Redaction...');
     
     const sensitiveFields = ['token', 'authorization', 'password', 'secret', 'ssn', 'birthDate'];
     
@@ -352,7 +352,7 @@ class ManualQATester {
   }
 
   testSensitiveFieldHandling() {
-    console.log('🔐 Testing Sensitive Field Handling...');
+    console.log('Testing Sensitive Field Handling...');
     
     const sensitivePatterns = [
       'SSN detection in identifier systems',
@@ -368,7 +368,7 @@ class ManualQATester {
   }
 
   testEnvironmentVariableHandling() {
-    console.log('🔧 Testing Environment Variable Handling...');
+    console.log('Testing Environment Variable Handling...');
     
     const envVars = [
       'FHIR_BASE_URL',
@@ -386,7 +386,7 @@ class ManualQATester {
   }
 
   testDefaultConfiguration() {
-    console.log('⚙️  Testing Default Configuration...');
+    console.log('Testing Default Configuration...');
     
     const defaults = [
       'FHIR_BASE_URL: https://hapi.fhir.org/baseR4',
@@ -407,7 +407,7 @@ class ManualQATester {
       ...result
     });
     
-    const icon = result.status === 'PASS' ? '✅' : '❌';
+    const icon = result.status === 'PASS' ? '[PASS]' : '[FAIL]';
     console.log(`${icon} ${testName}: ${result.status}`);
     if (result.notes) {
       console.log(`   ${result.notes}`);
@@ -419,19 +419,19 @@ class ManualQATester {
   }
 
   generateQAReport() {
-    console.log('\n📊 COMPREHENSIVE QA REPORT');
+    console.log('\nCOMPREHENSIVE QA REPORT');
     console.log('===========================\n');
     
     const passed = this.testResults.filter(r => r.status === 'PASS').length;
     const failed = this.testResults.filter(r => r.status === 'FAIL').length;
     
-    console.log(`📈 TEST SUMMARY:`);
-    console.log(`   ✅ Passed: ${passed}`);
-    console.log(`   ❌ Failed: ${failed}`);
-    console.log(`   📊 Total: ${this.testResults.length}\n`);
+    console.log(`TEST SUMMARY:`);
+    console.log(`   Passed: ${passed}`);
+    console.log(`   Failed: ${failed}`);
+    console.log(`   Total: ${this.testResults.length}\n`);
     
     if (failed > 0) {
-      console.log('❌ FAILED TESTS:');
+      console.log('FAILED TESTS:');
       console.log('================');
       this.testResults.filter(r => r.status === 'FAIL').forEach(result => {
         console.log(`• ${result.name}: ${result.notes || 'No details'}`);
@@ -440,37 +440,37 @@ class ManualQATester {
     }
     
     if (this.issues.length > 0) {
-      console.log('💡 IDENTIFIED ISSUES & RECOMMENDATIONS:');
+      console.log('IDENTIFIED ISSUES & RECOMMENDATIONS:');
       console.log('=======================================');
       this.issues.forEach((issue, index) => {
-        const icon = issue.type === 'critical' ? '🚨' : issue.type === 'warning' ? '⚠️' : '💡';
+        const icon = issue.type === 'critical' ? '[CRITICAL]' : issue.type === 'warning' ? '[WARNING]' : '[INFO]';
         console.log(`${index + 1}. ${icon} ${issue.description}`);
       });
       console.log();
     }
     
-    console.log('🔍 ARCHITECTURAL ANALYSIS:');
+    console.log('ARCHITECTURAL ANALYSIS:');
     console.log('==========================');
-    console.log('✅ Strong separation of concerns');
-    console.log('✅ Comprehensive input validation with Zod');
-    console.log('✅ Built-in PHI protection mechanisms');
-    console.log('✅ Structured audit logging');
-    console.log('✅ Proper async/await error handling');
-    console.log('✅ Environment-based configuration');
-    console.log('✅ Clean TypeScript compilation');
+    console.log('Strong separation of concerns');
+    console.log('Comprehensive input validation with Zod');
+    console.log('Built-in PHI protection mechanisms');
+    console.log('Structured audit logging');
+    console.log('Proper async/await error handling');
+    console.log('Environment-based configuration');
+    console.log('Clean TypeScript compilation');
     console.log();
     
-    console.log('🚀 OVERALL ASSESSMENT:');
+    console.log('OVERALL ASSESSMENT:');
     console.log('======================');
     if (failed === 0) {
-      console.log('✅ EXCELLENT: All core functions pass QA testing');
-      console.log('✅ Code follows security best practices');
-      console.log('✅ Architecture is well-structured and maintainable');
+      console.log('EXCELLENT: All core functions pass QA testing');
+      console.log('Code follows security best practices');
+      console.log('Architecture is well-structured and maintainable');
     } else {
-      console.log('⚠️  Some issues identified that should be addressed');
+      console.log('Some issues identified that should be addressed');
     }
     
-    console.log('\n🎯 QA TEST COMPLETE');
+    console.log('\nQA TEST COMPLETE');
   }
 }
 

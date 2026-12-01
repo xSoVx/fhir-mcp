@@ -5,7 +5,8 @@ import {
   RESOURCE_TYPE_UNKNOWN
 } from '../security/audit-logger.js';
 import { SecurityMiddleware } from '../security/security-middleware.js';
-import { PHILevel } from '../types/phi-types.js';
+import { buildPrincipal, StaticIdentityProvider } from '../security/identity.js';
+import { authorizeAndPrepare } from '../tools/security-gate.js';
 import { CANARY, CANARY_RESOURCE_TYPE } from './fixtures/canary.js';
 
 /**
@@ -151,47 +152,61 @@ describe('finding C - resourceType is constrained, not echoed', () => {
     expect(record.resourceType).toBe('Patient');
   });
 
-  test('through the real middleware: a probe that fails validation logs no canary', async () => {
-    // The reachable, UNAUTHENTICATED path. fhir-tools.ts builds its
-    // SecurityContext from the RAW args before validation runs, so the record
-    // describing the rejection is populated from the value that was rejected.
+  test('through the real gate: a probe that fails validation logs no canary', async () => {
+    // The reachable path. Since task 16.6 the schema stage inside the gate is
+    // the one validator (the middleware no longer validates), so the record
+    // describing the rejection is the gate's denial record. A principal holding
+    // the restricted grant is used so the unknown type reaches the schema
+    // instead of being refused for permission first.
     recorder.install();
     console.error('recorder-liveness-sentinel');
     expect(recorder.combined).toContain('recorder-liveness-sentinel');
 
-    const middleware = new SecurityMiddleware(
+    const audit = new AuditLogger(true);
+    const decision = await authorizeAndPrepare(
+      { toolName: 'fhir.search', connectionId: 'probe-session', rawArgs: { resourceType: CANARY_RESOURCE_TYPE } },
       {
-        healthcareCompliant: true,
-        enableInputValidation: true,
-        enableRateLimiting: false,
-        enableSecurityHeaders: true,
-        enableAuditLogging: true
-      },
-      new AuditLogger(true)
-    );
-
-    const result = await middleware.processRequest(
-      {
-        userId: undefined,
-        sessionId: 'probe-session',
-        operation: 'fhir.search',
-        resourceType: CANARY_RESOURCE_TYPE,
-        phiLevel: PHILevel.RESTRICTED
-      },
-      { resourceType: CANARY_RESOURCE_TYPE }
+        identityProvider: new StaticIdentityProvider(
+          buildPrincipal('svc-probe', 'system/*.read x-restricted/*.read', 'configured-service-identity', 'test')
+        ),
+        securityMiddleware: new SecurityMiddleware({ enableRateLimiting: false, enableAuditLogging: true }, audit),
+        auditLogger: audit,
+        auditEnabled: true
+      }
     );
     recorder.restore();
 
     // Prove the path went where this test says it went: the request was refused,
-    // and refused for the validation reason, not some earlier unrelated gate.
-    expect(result.allowed).toBe(false);
-    expect(result.reason).toBe('INPUT_VALIDATION_FAILED');
+    // and refused by the schema stage, not some earlier unrelated gate.
+    expect(decision.allowed).toBe(false);
+    expect(decision.reason).toBe('invalid_arguments');
+    expect(decision.message).toBe('Invalid arguments');
 
     // Prove a denial record was actually written.
-    const emitted = recorder.lines.filter((l) => l.includes('security.'));
+    const emitted = recorder.lines.filter((l) => l.includes('security.gate_denied'));
     expect(emitted.length).toBeGreaterThan(0);
 
     // Only now is absence meaningful.
+    expect(recorder.combined).not.toContain(CANARY);
+    expect(recorder.combined).not.toContain(CANARY_RESOURCE_TYPE);
+  });
+
+  test('the unauthenticated probe is refused before validation and logs no canary', async () => {
+    recorder.install();
+    const audit = new AuditLogger(true);
+    const decision = await authorizeAndPrepare(
+      { toolName: 'fhir.search', connectionId: 'probe-session', rawArgs: { resourceType: CANARY_RESOURCE_TYPE } },
+      {
+        identityProvider: new StaticIdentityProvider(undefined),
+        securityMiddleware: new SecurityMiddleware({ enableRateLimiting: false, enableAuditLogging: true }, audit),
+        auditLogger: audit,
+        auditEnabled: true
+      }
+    );
+    recorder.restore();
+
+    expect(decision).toMatchObject({ allowed: false, reason: 'no_principal' });
+    expect(recorder.lines.filter((l) => l.includes('security.gate_denied')).length).toBeGreaterThan(0);
     expect(recorder.combined).not.toContain(CANARY);
     expect(recorder.combined).not.toContain(CANARY_RESOURCE_TYPE);
   });

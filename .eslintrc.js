@@ -14,4 +14,14 @@ module.exports = {
     '@typescript-eslint/no-unused-vars': 'error',
     '@typescript-eslint/explicit-function-return-type': 'off',
   },
+  overrides: [
+    {
+      // Tool handlers and the security layer must not use `any`.
+      files: ['**/src/tools/**/*.ts', '**/src/security/**/*.ts'],
+      excludedFiles: ['**/*.test.ts', '**/tests/**'],
+      rules: {
+        '@typescript-eslint/no-explicit-any': 'error',
+      },
+    },
+  ],
 };

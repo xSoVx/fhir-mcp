@@ -1,373 +1,239 @@
 #!/usr/bin/env node
-import { timingSafeEqual } from 'node:crypto';
-import { createServer, IncomingMessage, ServerResponse } from 'node:http';
-import { URL } from 'node:url';
-import { Server } from '@modelcontextprotocol/sdk/server/index.js';
+import { createServer, ServerResponse } from 'node:http';
 import { SSEServerTransport } from '@modelcontextprotocol/sdk/server/sse.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
+import { createCore, RequestScopedCore } from './core.js';
+import { formatUpstreamForBanner } from './startup-config.js';
 import {
-  CallToolRequestSchema,
-  ListToolsRequestSchema
-} from '@modelcontextprotocol/sdk/types.js';
-import { FhirProvider } from './providers/fhir-provider.js';
-import { TerminologyProvider } from './providers/terminology-provider.js';
-import { PhiGuard, parsePhiGuardMode } from './security/phi-guard.js';
+  AuthResult,
+  createRequestHandler,
+  installUnhandledRejectionHandler,
+  parseHttpTransportConfig
+} from './http-listener.js';
+import {
+  createTokenAuthenticator,
+  OPEN_BRIDGE_FINGERPRINT,
+  SessionLimitError,
+  SessionRegistry,
+  SSE_KEEP_ALIVE_INTERVAL_MS
+} from './session-registry.js';
 import { AuditLogger } from './security/audit-logger.js';
-import { SecurityMiddleware } from './security/security-middleware.js';
-import { FhirTools } from './tools/fhir-tools.js';
-import { TerminologyTools } from './tools/terminology-tools.js';
-import { FhirMcpConfig } from './types/config.js';
 import {
-  RequestScopedIdentityProvider,
   ServicePrincipal,
-  servicePrincipalFromEnv,
+  servicePrincipalsFromEnv,
   describePrincipal,
   PRINCIPAL_ID_ENV,
   PRINCIPAL_SCOPES_ENV
 } from './security/identity.js';
 
-class FhirMcpServer {
-  private server: Server;
-  private config: FhirMcpConfig;
-  private fhirProvider: FhirProvider;
-  private terminologyProvider: TerminologyProvider;
-  private phiGuard: PhiGuard;
-  private auditLogger: AuditLogger;
-  private securityMiddleware: SecurityMiddleware;
-  private fhirTools: FhirTools;
-  private terminologyTools: TerminologyTools;
-  private authToken?: string;
-  private servicePrincipal?: ServicePrincipal;
-  private identityProvider = new RequestScopedIdentityProvider();
+/**
+ * HTTP/stdio entry point. Everything except the transport and the identity
+ * binding lives in `createCore` (task 16.2).
+ *
+ * Identity: unlike stdio, the HTTP bridge HAS a caller-authentication channel.
+ * The principal is bound per request (see runHttp), and ONLY when the bearer
+ * token was actually verified:
+ *
+ *   * AUTH_TOKEN unset -> authenticate() still returns true (open deployment)
+ *     but binds NO principal. An unauthenticated deployment must not gain PHI
+ *     access merely because a principal is configured. Both an identity AND
+ *     proof of it are required.
+ *   * No principal configured -> nothing to bind; the request is anonymous.
+ *
+ * Principals are built in runHttp(), one per configured AUTH_TOKEN entry.
+ */
+async function runHttp(core: RequestScopedCore): Promise<void> {
+  const { config, auditLogger, identityProvider } = core;
 
-  constructor() {
-    // Load configuration
-    this.config = {
-      fhir: {
-        baseUrl: process.env.FHIR_BASE_URL || 'https://hapi.fhir.org/baseR4',
-        bearerToken: process.env.FHIR_TOKEN
-      },
-      terminology: {
-        baseUrl: process.env.TERMINOLOGY_BASE_URL || 'https://tx.fhir.org/r4',
-        bearerToken: process.env.TERMINOLOGY_TOKEN
-      },
-      security: {
-        // Parsed, not cast. An unchecked cast let PHI_MODE='Safe' (or any typo,
-        // or an env var set to '') resolve to a weaker engine mode at runtime.
-        // parsePhiGuardMode throws instead, so the process fails at startup.
-        phiMode: parsePhiGuardMode(process.env.PHI_MODE ?? 'safe', 'process.env.PHI_MODE'),
-        enableAudit: process.env.ENABLE_AUDIT !== 'false'
-      }
-    };
-
-    // Optional authentication token for HTTP mode
-    this.authToken = process.env.AUTH_TOKEN;
-
-    // Initialize providers and security components
-    this.fhirProvider = new FhirProvider(this.config.fhir.baseUrl, this.config.fhir.bearerToken);
-    this.terminologyProvider = new TerminologyProvider(
-      this.config.terminology.baseUrl, 
-      this.config.terminology.bearerToken
-    );
-    
-    this.auditLogger = new AuditLogger(this.config.security.enableAudit);
-    
-    this.phiGuard = new PhiGuard({
-      mode: this.config.security.phiMode,
-      maskFields: [],
-      removeFields: []
-    }, this.auditLogger);
-
-    this.securityMiddleware = new SecurityMiddleware({
-      enableInputValidation: true,
-      enableRateLimiting: true,
-      enableSecurityHeaders: true,
-      enableAuditLogging: this.config.security.enableAudit,
-      healthcareCompliant: true,
-      rateLimitOverrides: {
-        'phi_strict': {
-          windowMs: 60 * 1000,
-          maxRequests: this.config.security.phiMode === 'safe' ? 10 : 50,
-          keyGenerator: (req: any) => `phi_strict:${req.userId || req.sessionId}`
-        }
-      }
-    }, this.auditLogger);
-
-    // ------------------------------------------------------------------
-    // Caller identity for the HTTP bridge.
-    //
-    // Unlike stdio, this transport DOES have a caller-authentication
-    // channel, and it was throwing the result away: authenticate() verified
-    // the bearer token and then returned a bare boolean, so a caller who had
-    // just proved possession of the shared secret still reached the tool
-    // layer as an anonymous request and was denied every PHI-bearing
-    // resource.
-    //
-    // The identity is bound per request (see runHttp), and ONLY when the
-    // bearer token was actually verified. Two deliberate consequences:
-    //
-    //   * AUTH_TOKEN unset -> authenticate() still returns true (unchanged,
-    //     open deployment) but binds NO principal. An unauthenticated
-    //     deployment must not gain PHI access merely because a principal is
-    //     configured; that is precisely the safe-looking-but-permissive
-    //     failure mode. Both an identity AND proof of it are required.
-    //   * No principal configured -> nothing to bind, and the request is
-    //     anonymous exactly as it is today.
-    // ------------------------------------------------------------------
-    this.servicePrincipal = servicePrincipalFromEnv();
-
-    // Initialize tool handlers with enhanced security
-    this.fhirTools = new FhirTools(
-      this.fhirProvider, 
-      this.phiGuard, 
-      this.auditLogger,
-      this.securityMiddleware,
-      this.identityProvider
-    );
-    this.terminologyTools = new TerminologyTools(this.terminologyProvider, this.auditLogger);
-
-    // Initialize MCP server (used by the stdio path; each SSE session gets
-    // its own instance - see createMcpServer).
-    this.server = this.createMcpServer();
+  // Fail closed before listen(): unset/short AUTH_TOKEN, bad HOST/PORT and
+  // bad allow-lists all exit here. Messages name variables, never values.
+  const parsed = parseHttpTransportConfig(core.env);
+  if (!parsed.ok) {
+    for (const message of parsed.errors) {
+      console.error(`FATAL: ${message}`);
+    }
+    process.exit(1);
   }
-
-  /**
-   * Build an MCP `Server` with this process's tool handlers registered.
-   *
-   * ONE INSTANCE PER TRANSPORT, deliberately. `Server.connect()` stores a
-   * single `_transport`, so sharing one `Server` across concurrent SSE
-   * sessions makes the second connection silently take ownership of the
-   * response channel and every reply - including masked PHI bodies - is
-   * delivered to whichever caller connected most recently. With per-request
-   * identity now meaningful, that is a cross-caller disclosure, not just a
-   * routing bug, so the sessions are isolated at the Server level.
-   */
-  private createMcpServer(): Server {
-    const server = new Server(
-      {
-        name: 'fhir-mcp',
-        version: '0.1.0'
-      },
-      {
-        capabilities: {
-          tools: {}
-        }
-      }
-    );
-
-    this.setupHandlers(server);
-    return server;
+  const httpConfig = parsed.config;
+  for (const warning of parsed.warnings) {
+    console.error(`WARNING: ${warning}`);
   }
+  const port = httpConfig.port;
+  const bindHost = httpConfig.host;
 
-  private setupHandlers(server: Server) {
-    // List available tools
-    server.setRequestHandler(ListToolsRequestSchema, async () => {
-      return {
-        tools: [
-          this.fhirTools.getCapabilitiesTool(),
-          this.fhirTools.getSearchTool(),
-          this.fhirTools.getReadTool(),
-          this.fhirTools.getCreateTool(),
-          this.fhirTools.getUpdateTool(),
-          this.terminologyTools.getExpandTool(),
-          this.terminologyTools.getLookupTool(),
-          this.terminologyTools.getTranslateTool()
-        ]
-      };
+  // One Principal per configured token (Requirement 5.19). Misconfiguration
+  // is a startup error that names variables, never values.
+  let principals: ReturnType<typeof servicePrincipalsFromEnv>;
+  try {
+    principals = servicePrincipalsFromEnv(httpConfig.authTokens.length, core.env);
+  } catch (error) {
+    console.error(`FATAL: ${error instanceof Error ? error.message : 'invalid service identity configuration'}`);
+    process.exit(1);
+  }
+  const authorize = createTokenAuthenticator(
+    httpConfig.authTokens.map((token, index) => ({ token, principal: principals[index] }))
+  );
+  const servicePrincipals = principals.filter((p): p is ServicePrincipal => p !== undefined);
+
+  interface LiveSession {
+    transport: SSEServerTransport;
+    res: ServerResponse;
+  }
+  const sessions = new SessionRegistry<LiveSession>({
+    maxTotal: httpConfig.maxSessionsTotal,
+    maxPerOwner: httpConfig.maxSessionsPerPrincipal,
+    idleTimeoutMs: httpConfig.sessionIdleTimeoutMs,
+    onExpire: (record) => {
+      void record.value.transport.close().catch(() => undefined);
+    }
+  });
+
+  // Idle sweep and SSE keep-alive comments. Both timers are unref'd so they
+  // never hold the process open.
+  const sweepTimer = setInterval(
+    () => sessions.expireIdle(),
+    Math.max(1000, Math.min(60_000, Math.floor(httpConfig.sessionIdleTimeoutMs / 2)))
+  );
+  sweepTimer.unref();
+  const keepAliveTimer = setInterval(() => {
+    for (const { res } of sessions.values()) {
+      if (!res.writableEnded && !res.destroyed) {
+        res.write(': keep-alive\n\n');
+      }
+    }
+  }, SSE_KEEP_ALIVE_INTERVAL_MS);
+  keepAliveTimer.unref();
+
+  // A stray rejection must not terminate the process or leak its message.
+  installUnhandledRejectionHandler((errorClass) => {
+    console.error(`unhandledRejection: ${errorClass}`);
+    auditLogger.log({
+      operation: 'http.unhandled_rejection',
+      success: false,
+      error: errorClass
     });
+  });
 
-    // Handle tool calls
-    server.setRequestHandler(CallToolRequestSchema, async (request) => {
-      const { name, arguments: args } = request.params;
+  const handler = createRequestHandler({
+    config: httpConfig,
+    authenticate: (req) => authorize(req.headers.authorization),
+    // Only the caller whose token opened the session may POST into it.
+    getSession: (sessionId, auth) => sessions.lookup(sessionId, auth.fingerprint)?.transport,
+    runAsPrincipal: (principal, fn) => identityProvider.runWithPrincipal(principal, fn),
+    onError: (errorClass) => {
+      console.error(`http.request error: ${errorClass}`);
+      auditLogger.log({
+        operation: 'http.request',
+        success: false,
+        error: errorClass
+      });
+    },
+    openSseSession: async (req, res, auth: AuthResult) => {
+      const transport = new SSEServerTransport('/mcp', res);
+      const fingerprint = auth.fingerprint ?? OPEN_BRIDGE_FINGERPRINT;
+      // Per-principal cap keys on the Principal id, or on the token when no
+      // Principal is bound. Never on a request-supplied value.
+      const ownerKey = auth.principal ? `principal:${auth.principal.id}` : `token:${fingerprint}`;
+      const admitted = sessions.admit(transport.sessionId, ownerKey, fingerprint, { transport, res });
+      if (!admitted.ok) {
+        // Nothing has been written to `res` yet; the listener answers 503.
+        throw new SessionLimitError(admitted.reason === 'owner' ? 'owner' : 'total');
+      }
 
+      transport.onclose = () => {
+        sessions.remove(transport.sessionId);
+      };
+
+      // `connect()` calls `transport.start()` itself. The previous code
+      // called start() first and then connect(), so the SDK threw
+      // "SSEServerTransport already started!" out of an async handler with
+      // no catch - which terminated the whole process on the FIRST SSE
+      // connection.
+      //
+      // The SSE session id is the stable connection id; the socket peer is
+      // the remote address. Both come from the transport, never from the
+      // request body or per-call strings. One MCP Server per session.
       try {
-        switch (name) {
-          case 'fhir.capabilities':
-            return await this.fhirTools.handleCapabilities(args);
-          case 'fhir.search':
-            return await this.fhirTools.handleSearch(args);
-          case 'fhir.read':
-            return await this.fhirTools.handleRead(args);
-          case 'fhir.create':
-            return await this.fhirTools.handleCreate(args);
-          case 'fhir.update':
-            return await this.fhirTools.handleUpdate(args);
-          case 'terminology.expand':
-            return await this.terminologyTools.handleExpand(args);
-          case 'terminology.lookup':
-            return await this.terminologyTools.handleLookup(args);
-          case 'terminology.translate':
-            return await this.terminologyTools.handleTranslate(args);
-          default:
-            throw new Error(`Unknown tool: ${name}`);
-        }
+        await core.createMcpServer({
+          connectionId: transport.sessionId,
+          remoteAddress: req.socket.remoteAddress
+        }).connect(transport);
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
-        this.auditLogger.log({
-          operation: name,
-          success: false,
-          error: errorMessage
-        });
-        
+        // Do not leave a half-open session registered; the listener's
+        // catch answers an error status (or ends the stream) and keeps serving.
+        sessions.remove(transport.sessionId);
         throw error;
       }
-    });
-  }
-
-  /**
-   * Authenticate a request and, when it is genuinely verified, report the
-   * principal it should run as.
-   *
-   * `verified` is the narrow notion: the caller presented a bearer token that
-   * matched the configured AUTH_TOKEN. `allowed` is the broader, pre-existing
-   * notion that also covers "no AUTH_TOKEN configured, so the bridge is open".
-   * They are kept separate on purpose - only `verified` may carry identity.
-   */
-  private authenticate(req: IncomingMessage): { allowed: boolean; principal?: ServicePrincipal } {
-    if (!this.authToken) {
-      // Unchanged: an unconfigured bridge remains open. But it is NOT
-      // authenticated, so no principal is bound and PHI stays denied.
-      return { allowed: true };
     }
+  });
 
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return { allowed: false };
+  const httpServer = createServer((req, res) => {
+    void handler(req, res);
+  });
+
+  httpServer.on('error', (error) => {
+    console.error(`FATAL: HTTP server error: ${AuditLogger.errorClass(error)}`);
+    process.exit(1);
+  });
+  httpServer.listen(port, bindHost, () => {
+    console.error(`FHIR-MCP HTTP server started on ${bindHost}:${port}`);
+    console.error(`FHIR Base URL: ${formatUpstreamForBanner(config.fhir.baseUrl)}`);
+    console.error(`Terminology Base URL: ${formatUpstreamForBanner(config.terminology.baseUrl)}`);
+    console.error(`PHI Protection Mode: ${config.security.phiMode}`);
+    console.error(`Audit Logging: ${config.security.enableAudit ? 'ENABLED' : 'DISABLED'}`);
+    const authEnabled = httpConfig.authTokens.length > 0;
+    console.error(`Authentication: ${authEnabled ? `ENABLED (${httpConfig.authTokens.length} token(s))` : 'DISABLED'}`);
+    console.error(
+      `Sessions: max ${httpConfig.maxSessionsTotal} total, ${httpConfig.maxSessionsPerPrincipal} per principal, ` +
+      `idle timeout ${httpConfig.sessionIdleTimeoutMs} ms`
+    );
+    if (servicePrincipals.length === 0) {
+      console.error(`Caller Identity: ${describePrincipal(undefined)}`);
     }
-
-    if (!this.tokenMatches(authHeader.substring(7))) {
-      return { allowed: false };
+    for (const principal of servicePrincipals) {
+      console.error(`Caller Identity: ${describePrincipal(principal)}`);
     }
-
-    // Verified caller. Bind the configured principal if there is one;
-    // `undefined` when none is configured, which denies as before.
-    return { allowed: true, principal: this.servicePrincipal };
-  }
-
-  /** Constant-time comparison so the shared secret is not probeable. */
-  private tokenMatches(presented: string): boolean {
-    const expected = Buffer.from(this.authToken ?? '', 'utf8');
-    const actual = Buffer.from(presented, 'utf8');
-    if (expected.length !== actual.length) {
-      return false;
+    if (servicePrincipals.length > 0 && !authEnabled) {
+      console.error(
+        `     ↳ ${PRINCIPAL_ID_ENV} is configured but AUTH_TOKEN is not, so no ` +
+        'request can be verified and the principal is never bound. PHI-bearing ' +
+        'resources stay denied. Set AUTH_TOKEN to activate the identity.'
+      );
+    } else if (servicePrincipals.length === 0) {
+      console.error(
+        `     ↳ no ${PRINCIPAL_ID_ENV} configured; PHI-bearing resources will be ` +
+        `denied before masking runs. Set ${PRINCIPAL_ID_ENV}, ` +
+        `${PRINCIPAL_SCOPES_ENV} and AUTH_TOKEN to enable masked PHI access.`
+      );
     }
-    return timingSafeEqual(expected, actual);
-  }
-
-  private sendUnauthorized(res: ServerResponse) {
-    res.writeHead(401, { 'Content-Type': 'text/plain' });
-    res.end('Unauthorized');
-  }
-
-  async runHttp() {
-    const port = parseInt(process.env.PORT || '8080', 10);
-    const sessions = new Map<string, SSEServerTransport>();
-
-    const httpServer = createServer(async (req, res) => {
-      if (req.method === 'GET' && req.url === '/healthz') {
-        res.writeHead(200, { 'Content-Type': 'text/plain' });
-        res.end('ok');
-        return;
-      }
-
-      const auth = this.authenticate(req);
-      if (!auth.allowed) {
-        this.sendUnauthorized(res);
-        return;
-      }
-
-      if (req.method === 'GET' && req.url?.startsWith('/sse')) {
-        const transport = new SSEServerTransport('/mcp', res);
-        sessions.set(transport.sessionId, transport);
-
-        transport.onclose = () => {
-          sessions.delete(transport.sessionId);
-        };
-
-        // `connect()` calls `transport.start()` itself. The previous code
-        // called start() first and then connect(), so the SDK threw
-        // "SSEServerTransport already started!" out of an async handler with
-        // no catch - which terminated the whole process on the FIRST SSE
-        // connection. The HTTP bridge could therefore never serve a single
-        // tool call, masked or otherwise.
-        await this.createMcpServer().connect(transport);
-        return;
-      }
-
-      if (req.method === 'POST' && req.url?.startsWith('/mcp')) {
-        const url = new URL(req.url, `http://${req.headers.host}`);
-        const sessionId = url.searchParams.get('sessionId');
-        
-        if (!sessionId || !sessions.has(sessionId)) {
-          res.writeHead(400, { 'Content-Type': 'text/plain' });
-          res.end('Bad Request: Invalid session');
-          return;
-        }
-
-        const transport = sessions.get(sessionId)!;
-
-        // Tool calls arrive here. Enter the identity scope around the
-        // dispatch so FhirTools resolves this caller's principal, and only
-        // this caller's. `runWithPrincipal(undefined, ...)` explicitly EXITS
-        // any ambient store rather than inheriting one, so an unverified
-        // request can never pick up a neighbouring request''s identity.
-        await this.identityProvider.runWithPrincipal(
-          auth.principal,
-          () => transport.handlePostMessage(req, res)
-        );
-        return;
-      }
-
-      res.writeHead(404, { 'Content-Type': 'text/plain' });
-      res.end('Not Found');
-    });
-
-    httpServer.listen(port, '0.0.0.0', () => {
-      console.error(`🌐 FHIR-MCP HTTP server started on port ${port}`);
-      console.error(`📍 FHIR Base URL: ${this.config.fhir.baseUrl}`);
-      console.error(`📚 Terminology Base URL: ${this.config.terminology.baseUrl}`);
-      console.error(`🛡️ PHI Protection Mode: ${this.config.security.phiMode}`);
-      console.error(`📋 Audit Logging: ${this.config.security.enableAudit ? 'ENABLED' : 'DISABLED'}`);
-      console.error(`🔐 Authentication: ${this.authToken ? 'ENABLED' : 'DISABLED'}`);
-      console.error(`👤 Caller Identity: ${describePrincipal(this.servicePrincipal)}`);
-      if (this.servicePrincipal && !this.authToken) {
-        console.error(
-          `     ↳ ${PRINCIPAL_ID_ENV} is configured but AUTH_TOKEN is not, so no ` +
-          'request can be verified and the principal is never bound. PHI-bearing ' +
-          'resources stay denied. Set AUTH_TOKEN to activate the identity.'
-        );
-      } else if (!this.servicePrincipal) {
-        console.error(
-          `     ↳ no ${PRINCIPAL_ID_ENV} configured; PHI-bearing resources will be ` +
-          `denied before masking runs. Set ${PRINCIPAL_ID_ENV}, ` +
-          `${PRINCIPAL_SCOPES_ENV} and AUTH_TOKEN to enable masked PHI access.`
-        );
-      }
-      console.error(`🔗 SSE Endpoint: http://0.0.0.0:${port}/sse`);
-      console.error(`📡 MCP Endpoint: http://0.0.0.0:${port}/mcp`);
-      console.error(`❤️  Health Check: http://0.0.0.0:${port}/healthz`);
-    });
-  }
-
-  async runStdio() {
-    const transport = new StdioServerTransport();
-    await this.server.connect(transport);
-    
-    console.error('🔒 FHIR-MCP server started with enhanced security (STDIO mode)');
-    console.error('👤 Caller Identity: none (this entry point binds identity per verified HTTP request; stdio mode has no request to verify)');
-    console.error(`📍 FHIR Base URL: ${this.config.fhir.baseUrl}`);
-    console.error(`📚 Terminology Base URL: ${this.config.terminology.baseUrl}`);
-    console.error(`🛡️ PHI Protection Mode: ${this.config.security.phiMode}`);
-    console.error(`📋 Audit Logging: ${this.config.security.enableAudit ? 'ENABLED' : 'DISABLED'}`);
-  }
+    console.error(`SSE Endpoint: http://${bindHost.includes(':') ? `[${bindHost}]` : bindHost}:${port}/sse`);
+    console.error(`MCP Endpoint: http://${bindHost.includes(':') ? `[${bindHost}]` : bindHost}:${port}/mcp`);
+    console.error(`Health Check: http://${bindHost.includes(':') ? `[${bindHost}]` : bindHost}:${port}/healthz`);
+  });
 }
 
-// Determine transport mode and start server
-const transport = process.env.MCP_TRANSPORT || 'stdio';
-const server = new FhirMcpServer();
+async function runStdio(core: RequestScopedCore): Promise<void> {
+  const { config } = core;
+  // The stdio pipe is one connection for the life of the process.
+  const server = core.createMcpServer(core.createStdioConnection());
+  await server.connect(new StdioServerTransport());
 
-if (transport === 'http') {
-  server.runHttp().catch(console.error);
+  console.error('FHIR-MCP server started with enhanced security (STDIO mode)');
+  console.error('Caller Identity: none (this entry point binds identity per verified HTTP request; stdio mode has no request to verify)');
+  console.error(`FHIR Base URL: ${formatUpstreamForBanner(config.fhir.baseUrl)}`);
+  console.error(`Terminology Base URL: ${formatUpstreamForBanner(config.terminology.baseUrl)}`);
+  console.error(`PHI Protection Mode: ${config.security.phiMode}`);
+  console.error(`Audit Logging: ${config.security.enableAudit ? 'ENABLED' : 'DISABLED'}`);
+}
+
+// Compose, then start the requested transport (`MCP_TRANSPORT`, read by the core).
+const core = createCore({ identity: 'request-scoped' });
+
+if (core.transport === 'http') {
+  runHttp(core).catch((error) => {
+    console.error(`FATAL: HTTP startup failed: ${AuditLogger.errorClass(error)}`);
+    process.exit(1);
+  });
 } else {
-  server.runStdio().catch(console.error);
+  runStdio(core).catch(console.error);
 }

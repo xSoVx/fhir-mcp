@@ -37,9 +37,9 @@
  *      means SCOPE_GRANTS below is the complete, auditable statement of what
  *      configuration can grant.
  *
- *   4. BREAK-GLASS STAYS UNREACHABLE FROM CONFIG. `emergencyAccessEnabled` is
- *      pinned `false`. The emergency grant is the only `allow-bypass` route
- *      that returns PHI UNMASKED, and no environment variable may open it.
+ *   4. NO BREAK-GLASS. Emergency access does not exist in the authorization
+ *      engine, so no principal and no environment variable can return PHI
+ *      UNMASKED. The only unmasked route is the global protection-disabled flag.
  *
  * WHAT THIS IS NOT
  *
@@ -70,6 +70,14 @@ import { User } from '../types/phi-types.js';
  * `system/Patient.read` while the engine grants all-of-IDENTIFIABLE would be
  * exactly the safe-looking-but-permissive failure this lane exists to avoid.
  *
+ * There is exactly ONE spelling per grant. `patient/` and `user/` are SMART
+ * prefixes that mean "one patient's compartment" and "what this user may see".
+ * This server enforces neither: a Principal with any read scope can read every
+ * patient the server's upstream credentials expose. Accepting those prefixes
+ * would advertise a restriction that does not exist, so they are REJECTED at
+ * startup until compartment enforcement exists. `system/` is the honest name
+ * for "everything the upstream credentials reach".
+ *
  * `x-restricted/*.read` is a LOCAL extension, not a SMART scope, and is named
  * with an `x-` prefix to say so. SMART has no concept of this project's
  * RESTRICTED tier (Coverage, Claim, ExplanationOfBenefit, Bundle, Binary), so
@@ -77,14 +85,13 @@ import { User } from '../types/phi-types.js';
  * with a standard one, and never comes along for the ride with a read scope.
  */
 export const SCOPE_GRANTS: Readonly<Record<string, readonly string[]>> = Object.freeze({
-  'patient/*.read': Object.freeze(['patient:read']),
-  'user/*.read': Object.freeze(['patient:read']),
   'system/*.read': Object.freeze(['patient:read']),
-  'patient/*.write': Object.freeze(['patient:write']),
-  'user/*.write': Object.freeze(['patient:write']),
   'system/*.write': Object.freeze(['patient:write']),
   'x-restricted/*.read': Object.freeze(['restricted:read'])
 });
+
+/** Scope prefixes that imply compartment limits this server does not enforce. */
+const UNENFORCED_SCOPE_PREFIXES: readonly string[] = Object.freeze(['patient/', 'user/']);
 
 export const SUPPORTED_SCOPES: readonly string[] = Object.freeze(Object.keys(SCOPE_GRANTS));
 
@@ -98,7 +105,6 @@ export interface ServicePrincipal extends User {
   readonly id: string;
   readonly roles: string[];
   readonly permissions: string[];
-  readonly emergencyAccessEnabled: false;
   /** The scopes this principal was configured with, retained for audit. */
   readonly scopes: readonly string[];
   /** Where the identity came from. Audit-visible, never a grant input. */
@@ -138,6 +144,18 @@ export function parseScopes(value: unknown, source: string): string[] {
   }
 
   const tokens = value.split(/[,\s]+/).filter(token => token.length > 0);
+  const compartmentScopes = tokens.filter(token =>
+    UNENFORCED_SCOPE_PREFIXES.some(prefix => token.startsWith(prefix))
+  );
+  if (compartmentScopes.length > 0) {
+    throw new Error(
+      `identity: compartment scope(s) ${JSON.stringify(compartmentScopes)} are not supported (from ${source}). ` +
+        'Scopes starting with "patient/" or "user/" imply a per-patient or per-user limit ' +
+        'that this server does not enforce. A Principal can read every patient the upstream ' +
+        `credentials expose. Use one of: ${SUPPORTED_SCOPES.join(' | ')}.`
+    );
+  }
+
   const unknownScopes = tokens.filter(token => !Object.prototype.hasOwnProperty.call(SCOPE_GRANTS, token));
 
   if (unknownScopes.length > 0) {
@@ -178,8 +196,6 @@ export function buildPrincipal(
     // inside the authorization engine and configuration may not use it.
     roles: [],
     permissions: permissionsForScopes(parsedScopes),
-    // Always false. See contract note 4: this is the only unmasked-allow route.
-    emergencyAccessEnabled: false as const,
     scopes: Object.freeze([...parsedScopes]),
     source
   });
@@ -210,6 +226,56 @@ export function servicePrincipalFromEnv(
     env[PRINCIPAL_SCOPES_ENV],
     'configured-service-identity',
     `process.env.${PRINCIPAL_ID_ENV}`
+  );
+}
+
+/**
+ * Build one Principal per configured `AUTH_TOKEN`, positionally (task 7.3).
+ *
+ * - No id configured: every entry is `undefined` (denial, as today).
+ * - One token: identical to `servicePrincipalFromEnv`.
+ * - Several tokens: `MCP_SERVICE_PRINCIPAL_ID` must list exactly one DISTINCT id
+ *   per token (comma separated). `MCP_SERVICE_PRINCIPAL_SCOPES` is either one
+ *   scope list applied to all, or one list per token separated by `;`.
+ *
+ * Any mismatch throws, so a misconfiguration is a startup error and never
+ * silently shares one identity between tokens.
+ */
+export function servicePrincipalsFromEnv(
+  tokenCount: number,
+  env: NodeJS.ProcessEnv = process.env
+): Array<ServicePrincipal | undefined> {
+  const rawId = env[PRINCIPAL_ID_ENV];
+  if (rawId === undefined || rawId.trim() === '') {
+    return Array.from({ length: tokenCount }, () => undefined);
+  }
+  if (tokenCount <= 1) {
+    return [servicePrincipalFromEnv(env)];
+  }
+
+  const ids = rawId.split(',').map(s => s.trim());
+  if (ids.length !== tokenCount || new Set(ids).size !== ids.length) {
+    throw new Error(
+      `identity: ${PRINCIPAL_ID_ENV} must list exactly ${tokenCount} distinct ids, ` +
+        'one per AUTH_TOKEN entry, in the same order.'
+    );
+  }
+
+  const rawScopes = env[PRINCIPAL_SCOPES_ENV];
+  const groups = (rawScopes ?? '').split(';').map(s => s.trim());
+  if (groups.length !== 1 && groups.length !== tokenCount) {
+    throw new Error(
+      `identity: ${PRINCIPAL_SCOPES_ENV} must be one scope list or ${tokenCount} lists separated by ";".`
+    );
+  }
+
+  return ids.map((id, index) =>
+    buildPrincipal(
+      id,
+      groups.length === 1 ? groups[0] : groups[index],
+      'configured-service-identity',
+      `process.env.${PRINCIPAL_ID_ENV}[${index}]`
+    )
   );
 }
 

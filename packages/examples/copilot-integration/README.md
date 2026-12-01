@@ -168,9 +168,9 @@ If Copilot isn't suggesting FHIR functions:
 
 - **Set a caller principal on the bridge.** Without `MCP_SERVICE_PRINCIPAL_ID` and `MCP_SERVICE_PRINCIPAL_SCOPES`, every IDENTIFIABLE read is denied and returns no resource body.
 - **Use `PHI_MODE=safe`.** `trusted` returns resources unmasked.
-- Masking is not total. `name` becomes `***`, `birthDate` is removed, and `identifier`/`id` become per-process `PT_` tokens — but free text on Condition, MedicationRequest, Procedure, CarePlan and DiagnosticReport is **not** masked and can carry a patient name. See [SECURITY.md](../../../docs/SECURITY.md#known-open-security-issues).
+- Masking is not total. `name` becomes `***`, `birthDate` is removed, and `identifier`/`id` become per-process `PT_` tokens — and the output is pseudonymised, not de-identified (other dates and `gender` pass through). Free text on Condition, MedicationRequest, Procedure, CarePlan and DiagnosticReport was previously unmasked and is now covered by a global rule. See [SECURITY.md](../../../docs/SECURITY.md#security-issues-found-by-the-live-audit).
 - `PT_` tokens change on every server restart. Do not store them as patient keys.
-- The HTTP bridge speaks plain HTTP and, with `AUTH_TOKEN` unset, accepts unauthenticated requests. Terminate TLS in front of it and restrict access to the port.
+- The HTTP bridge example exits at startup unless `BRIDGE_AUTH_TOKEN` is set, requires it on every route except `/health`, and binds `127.0.0.1` by default. Terminate TLS in front of it and restrict access to the port.
 
 ## Monitoring Usage
 

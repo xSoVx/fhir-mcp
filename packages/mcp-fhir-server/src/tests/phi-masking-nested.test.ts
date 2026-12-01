@@ -41,7 +41,7 @@ describe('PHIMaskingEngine - contained[] recursion (finding 5)', () => {
     const engine = new PHIMaskingEngine();
     const original = observationWithContainedPatient();
 
-    const masked = engine.applyMasking(original, OBSERVATION_RULES);
+    const masked: any = engine.applyMasking(original, OBSERVATION_RULES);
     expectMaskingRan(original, masked);
 
     // Positive proof the nested resource was processed at all.
@@ -58,7 +58,7 @@ describe('PHIMaskingEngine - contained[] recursion (finding 5)', () => {
     const original = observationWithContainedPatient();
     original.note = [{ text: 'free text mentioning ' + CANARY }];
 
-    const masked = engine.applyMasking(original, OBSERVATION_RULES);
+    const masked: any = engine.applyMasking(original, OBSERVATION_RULES);
     expectMaskingRan(original, masked);
 
     expect(masked.note).toBeUndefined();              // outer 'remove' ran
@@ -83,7 +83,7 @@ describe('PHIMaskingEngine - Bundle.entry[] recursion (finding 5)', () => {
 
     // Zero outer rules is the important case: the pre-fix engine returned
     // early on an empty rule list and never looked at the entries at all.
-    const masked = engine.applyMasking(original, []);
+    const masked: any = engine.applyMasking(original, []);
     expectMaskingRan(original, masked);
 
     expect(masked.entry).toHaveLength(2);
@@ -107,7 +107,7 @@ describe('PHIMaskingEngine - Bundle.entry[] recursion (finding 5)', () => {
     // dropped wholesale, the pointer still says WHAT it pointed at, and only
     // the id and the origin are gone.
     const engine = new PHIMaskingEngine();
-    const masked = engine.applyMasking(bundleWithPatientEntry(), []);
+    const masked: any = engine.applyMasking(bundleWithPatientEntry(), []);
 
     const fullUrl = masked.entry[0].fullUrl;
     expect(typeof fullUrl).toBe('string');
@@ -118,7 +118,7 @@ describe('PHIMaskingEngine - Bundle.entry[] recursion (finding 5)', () => {
 
   test('reaches a Patient contained inside a Bundle entry (two levels down)', () => {
     const engine = new PHIMaskingEngine();
-    const masked = engine.applyMasking(bundleWithPatientEntry(), []);
+    const masked: any = engine.applyMasking(bundleWithPatientEntry(), []);
 
     const observation = masked.entry[1].resource;
     expect(observation.resourceType).toBe('Observation');
@@ -141,7 +141,7 @@ describe('PHIMaskingEngine - Bundle.entry[] recursion (finding 5)', () => {
       entry: [{ item: { reference: 'Patient/p1' } }]
     };
 
-    const masked = engine.applyMasking(list, []);
+    const masked: any = engine.applyMasking(list, []);
     expect(masked.entry).toHaveLength(1);
     expect(Object.keys(masked.entry[0])).toEqual(['item']);
     expect(masked.entry[0].item.reference).toMatch(/^Patient\/PT_[A-Za-z0-9_-]{12}$/);
@@ -159,7 +159,7 @@ describe('PHIMaskingEngine - the classifier seam (finding 5)', () => {
       ]
     };
 
-    const masked = engine.applyMasking(outer, []);
+    const masked: any = engine.applyMasking(outer, []);
 
     // RESTRICTED is `{ field: '*', maskingType: 'remove' }` - everything but
     // resourceType and id goes.
@@ -180,7 +180,7 @@ describe('PHIMaskingEngine - the classifier seam (finding 5)', () => {
     const engine = new PHIMaskingEngine();
     engine.setRuleResolver(resolver);
 
-    const masked = engine.applyMasking(observationWithContainedPatient(), []);
+    const masked: any = engine.applyMasking(observationWithContainedPatient(), []);
 
     expect(seen).toEqual(['Patient']);
     expect(masked.contained[0].identifier).toBe('INJECTED');
@@ -201,7 +201,7 @@ describe('PHIMaskingEngine - the classifier seam (finding 5)', () => {
       }
     });
 
-    const masked = engine.applyMasking(observationWithContainedPatient(), []);
+    const masked: any = engine.applyMasking(observationWithContainedPatient(), []);
     expect(masked.contained[0].identifier).toBeUndefined();
     expect(JSON.stringify(masked)).not.toContain(CANARY);
   });
@@ -211,7 +211,7 @@ describe('PHIMaskingEngine - the classifier seam (finding 5)', () => {
       ruleResolver: { getRulesFor: (): MaskingRule[] => [] }
     });
 
-    const masked = engine.applyMasking(observationWithContainedPatient(), []);
+    const masked: any = engine.applyMasking(observationWithContainedPatient(), []);
     expect(JSON.stringify(masked)).not.toContain(CANARY);
   });
 
@@ -246,7 +246,7 @@ describe('PHIMaskingEngine - recursion is bounded (finding 5)', () => {
     patient.contained.push(patient);   // direct self reference
     observation.contained.push(patient);
 
-    const masked = engine.applyMasking(observation, []);
+    const masked: any = engine.applyMasking(observation, []);
 
     expect(masked).toBeDefined();
     expect(masked.contained[0].resourceType).toBe('Patient');
@@ -265,7 +265,7 @@ describe('PHIMaskingEngine - recursion is bounded (finding 5)', () => {
       node = { resourceType: 'Observation', id: 'o' + i, contained: [node] };
     }
 
-    const masked = engine.applyMasking(node, []);
+    const masked: any = engine.applyMasking(node, []);
     expect(masked).toBeDefined();
 
     // Past the depth cap the nested resource is reduced to a bare stub, so the
@@ -285,7 +285,7 @@ describe('PHIMaskingEngine - recursion is bounded (finding 5)', () => {
       node = { resourceType: 'Observation', id: 'o' + i, contained: [node] };
     }
 
-    const masked = engine.applyMasking(node, []);
+    const masked: any = engine.applyMasking(node, []);
     expect(JSON.stringify(masked)).not.toContain(CANARY);
 
     // Proof the inner resource survived as a resource (was masked, not stubbed).
@@ -306,7 +306,7 @@ describe('PHIMaskingEngine - recursion is bounded (finding 5)', () => {
       ]
     };
 
-    const masked = engine.applyMasking(outer, []);
+    const masked: any = engine.applyMasking(outer, []);
     const stub = masked.contained[0].contained[0];
 
     expect(stub).toEqual({ resourceType: 'Patient' });

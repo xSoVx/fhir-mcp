@@ -18,7 +18,7 @@ import {
  * complete pivot back to the patient, by two independent routes:
  *
  *   1. `Resource.id` was NEVER masked. A Patient pseudonymised to `PT_<12ch>`
- *      still shipped `id: "137227909"`. The pseudonym closed nothing: anyone
+ *      still shipped `id: "000000026"`. The pseudonym closed nothing: anyone
  *      holding the "de-identified" output could re-read the original resource.
  *
  *   2. Reference exposure was TYPE-DEPENDENT, which nobody had documented:
@@ -59,7 +59,7 @@ import {
  */
 
 /** A real patient id, shaped like the one the audit actually found. */
-const REAL_ID = '137227909';
+const REAL_ID = '000000026';
 
 /**
  * Assert a value is one of our pseudonym tokens, and return it.
@@ -286,7 +286,7 @@ describe('re-identification: finding 2 -- reference exposure is now uniform', ()
   });
 
   test('an absolute reference loses its origin server as well as its id', () => {
-    // `https://hapi.example.org/fhir/Patient/137227909` is a complete
+    // `https://hapi.example.org/fhir/Patient/000000026` is a complete
     // re-identification recipe on its own, so the base URL goes the way
     // meta.source went: removed, not hashed.
     const engine = new PHIMaskingEngine();
@@ -445,7 +445,7 @@ describe('re-identification: unified token derivation', () => {
     // test in this file.
     const engine = new PHIMaskingEngine();
     expect(engine.tokenForSubject('Patient', REAL_ID)).not.toBe(
-      engine.tokenForSubject('Patient', '137227910')
+      engine.tokenForSubject('Patient', '000000034')
     );
     // And the scope is part of the key, so a Device with the same row id is not
     // asserted to be the same entity as the Patient.
@@ -608,10 +608,38 @@ describe('re-identification: interaction with the OPEN id-as-direct-identifier q
 
     // Same level either way: a token in the `id` slot is still an `id`.
     expect(withTokenId.phiLevel).toBe(withRealId.phiLevel);
-    // And the level is the upgraded one, which is the quarantined behaviour --
-    // asserted here so that if someone DOES narrow the rule, this test fails and
-    // the reviewer is sent to read the note above rather than left guessing.
-    expect(withRealId.identifiableFields).toContain('id');
+  });
+
+  test('Organization decision (Requirement 4.16): a top-level id is not a direct identifier, so Organization stays MINIMAL', () => {
+    const classifier = new PHIClassifier();
+    const withId = classifier.classifyResource({ resourceType: 'Organization', id: 'org-123', name: 'Clalit' });
+    expect(withId.phiLevel).toBe('minimal');
+    expect(withId.identifiableFields).not.toContain('id');
+    expect(withId.requiredMasking.some((rule) => rule.field === 'id')).toBe(true);
+  });
+
+  test('an Organization carrying a real identifier is still upgraded to IDENTIFIABLE', () => {
+    const classifier = new PHIClassifier();
+    const result = classifier.classifyResource({
+      resourceType: 'Organization',
+      id: 'org-123',
+      identifier: [{ system: 'urn:example', value: 'x' }]
+    });
+    expect(result.phiLevel).toBe('identifiable');
+  });
+
+  test.each([
+    ['contained', { resourceType: 'ValueSet', contained: [{ resourceType: 'Patient', id: 'p1' }] }],
+    ['text.div', { resourceType: 'ValueSet', text: { status: 'generated', div: '<div>narrative</div>' } }],
+    ['attachment data', { resourceType: 'Measure', attachment: { contentType: 'text/plain', data: 'aGVsbG8=' } }]
+  ])('a NONE-level resource with %s is raised to IDENTIFIABLE (Requirement 4.2)', (_label, resource) => {
+    const classifier = new PHIClassifier();
+    expect(classifier.classifyResource(resource).phiLevel).toBe('identifiable');
+  });
+
+  test('a plain NONE-level resource stays NONE', () => {
+    const classifier = new PHIClassifier();
+    expect(classifier.classifyResource({ resourceType: 'ValueSet', id: 'vs1', url: 'http://example.org/vs' }).phiLevel).toBe('none');
   });
 
   test('an Organization with NO id still reaches MINIMAL, and its id rule is now dead code', () => {

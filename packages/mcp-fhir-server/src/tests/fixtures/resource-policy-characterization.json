@@ -1,0 +1,3309 @@
+{
+ "known": [
+  [
+   "Account",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "Account",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "ActivityDefinition",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "ActivityDefinition",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "AdverseEvent",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "AdverseEvent",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "AllergyIntolerance",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "AllergyIntolerance",
+    "writable": true,
+    "readable": true
+   }
+  ],
+  [
+   "Appointment",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Appointment",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "AppointmentResponse",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "AppointmentResponse",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "AuditEvent",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "AuditEvent",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Basic",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "Basic",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Binary",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "Binary",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "BiologicallyDerivedProduct",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "BiologicallyDerivedProduct",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "BodyStructure",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "BodyStructure",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Bundle",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "Bundle",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "CapabilityStatement",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "CapabilityStatement",
+    "writable": true,
+    "readable": true
+   }
+  ],
+  [
+   "CarePlan",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "CarePlan",
+    "writable": true,
+    "readable": true
+   }
+  ],
+  [
+   "CareTeam",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "CareTeam",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "CatalogEntry",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "CatalogEntry",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "ChargeItem",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "ChargeItem",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "ChargeItemDefinition",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "ChargeItemDefinition",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Claim",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "Claim",
+    "writable": true,
+    "readable": true
+   }
+  ],
+  [
+   "ClaimResponse",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "ClaimResponse",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "ClinicalImpression",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "ClinicalImpression",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "CodeSystem",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "CodeSystem",
+    "writable": true,
+    "readable": true
+   }
+  ],
+  [
+   "Communication",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Communication",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "CommunicationRequest",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "CommunicationRequest",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "CompartmentDefinition",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "CompartmentDefinition",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Composition",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Composition",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "ConceptMap",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "ConceptMap",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Condition",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Condition",
+    "writable": true,
+    "readable": true
+   }
+  ],
+  [
+   "Consent",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Consent",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Contract",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "Contract",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Coverage",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "Coverage",
+    "writable": true,
+    "readable": true
+   }
+  ],
+  [
+   "CoverageEligibilityRequest",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "CoverageEligibilityRequest",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "CoverageEligibilityResponse",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "CoverageEligibilityResponse",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "DetectedIssue",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "DetectedIssue",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Device",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Device",
+    "writable": true,
+    "readable": true
+   }
+  ],
+  [
+   "DeviceDefinition",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "DeviceDefinition",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "DeviceMetric",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "DeviceMetric",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "DeviceRequest",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "DeviceRequest",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "DeviceUseStatement",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "DeviceUseStatement",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "DiagnosticReport",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "DiagnosticReport",
+    "writable": true,
+    "readable": true
+   }
+  ],
+  [
+   "DocumentManifest",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "DocumentManifest",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "DocumentReference",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "DocumentReference",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "EffectEvidenceSynthesis",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "EffectEvidenceSynthesis",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Encounter",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Encounter",
+    "writable": true,
+    "readable": true
+   }
+  ],
+  [
+   "Endpoint",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Endpoint",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "EnrollmentRequest",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "EnrollmentRequest",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "EnrollmentResponse",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "EnrollmentResponse",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "EpisodeOfCare",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "EpisodeOfCare",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "EventDefinition",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "EventDefinition",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Evidence",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Evidence",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "EvidenceVariable",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "EvidenceVariable",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "ExampleScenario",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "ExampleScenario",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "ExplanationOfBenefit",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "ExplanationOfBenefit",
+    "writable": true,
+    "readable": true
+   }
+  ],
+  [
+   "FamilyMemberHistory",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "FamilyMemberHistory",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Flag",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Flag",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Goal",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Goal",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "GraphDefinition",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "GraphDefinition",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Group",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Group",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "GuidanceResponse",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "GuidanceResponse",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "HealthcareService",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "HealthcareService",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "ImagingStudy",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "ImagingStudy",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Immunization",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Immunization",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "ImmunizationEvaluation",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "ImmunizationEvaluation",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "ImmunizationRecommendation",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "ImmunizationRecommendation",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "ImplementationGuide",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "ImplementationGuide",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "InsurancePlan",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "InsurancePlan",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Invoice",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "Invoice",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Library",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Library",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Linkage",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "Linkage",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "List",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "List",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Location",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Location",
+    "writable": true,
+    "readable": true
+   }
+  ],
+  [
+   "Measure",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Measure",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "MeasureReport",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "MeasureReport",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Media",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Media",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Medication",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Medication",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "MedicationAdministration",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "MedicationAdministration",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "MedicationDispense",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "MedicationDispense",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "MedicationKnowledge",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "MedicationKnowledge",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "MedicationRequest",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "MedicationRequest",
+    "writable": true,
+    "readable": true
+   }
+  ],
+  [
+   "MedicationStatement",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "MedicationStatement",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "MedicinalProduct",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "MedicinalProduct",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "MedicinalProductAuthorization",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "MedicinalProductAuthorization",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "MedicinalProductContraindication",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "MedicinalProductContraindication",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "MedicinalProductIndication",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "MedicinalProductIndication",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "MedicinalProductIngredient",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "MedicinalProductIngredient",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "MedicinalProductInteraction",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "MedicinalProductInteraction",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "MedicinalProductManufactured",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "MedicinalProductManufactured",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "MedicinalProductPackaged",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "MedicinalProductPackaged",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "MedicinalProductPharmaceutical",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "MedicinalProductPharmaceutical",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "MedicinalProductUndesirableEffect",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "MedicinalProductUndesirableEffect",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "MessageDefinition",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "MessageDefinition",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "MessageHeader",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "MessageHeader",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "MolecularSequence",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "MolecularSequence",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "NamingSystem",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "NamingSystem",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "NutritionOrder",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "NutritionOrder",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Observation",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Observation",
+    "writable": true,
+    "readable": true
+   }
+  ],
+  [
+   "ObservationDefinition",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "ObservationDefinition",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "OperationDefinition",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "OperationDefinition",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "OperationOutcome",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "OperationOutcome",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Organization",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Organization",
+    "writable": true,
+    "readable": true
+   }
+  ],
+  [
+   "OrganizationAffiliation",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "OrganizationAffiliation",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Parameters",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "Parameters",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Patient",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Patient",
+    "writable": true,
+    "readable": true
+   }
+  ],
+  [
+   "PaymentNotice",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "PaymentNotice",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "PaymentReconciliation",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "PaymentReconciliation",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Person",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "Person",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "PlanDefinition",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "PlanDefinition",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Practitioner",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Practitioner",
+    "writable": true,
+    "readable": true
+   }
+  ],
+  [
+   "PractitionerRole",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "PractitionerRole",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Procedure",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Procedure",
+    "writable": true,
+    "readable": true
+   }
+  ],
+  [
+   "Provenance",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Provenance",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Questionnaire",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Questionnaire",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "QuestionnaireResponse",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "QuestionnaireResponse",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "RelatedPerson",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "RelatedPerson",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "RequestGroup",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "RequestGroup",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "ResearchDefinition",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "ResearchDefinition",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "ResearchElementDefinition",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "ResearchElementDefinition",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "ResearchStudy",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "ResearchStudy",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "ResearchSubject",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "ResearchSubject",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "RiskAssessment",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "RiskAssessment",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "RiskEvidenceSynthesis",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "RiskEvidenceSynthesis",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Schedule",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Schedule",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "SearchParameter",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "SearchParameter",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "ServiceRequest",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "ServiceRequest",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Slot",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Slot",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Specimen",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Specimen",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "SpecimenDefinition",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "SpecimenDefinition",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "StructureDefinition",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "StructureDefinition",
+    "writable": true,
+    "readable": true
+   }
+  ],
+  [
+   "StructureMap",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "StructureMap",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Subscription",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "restricted",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "allowed",
+    "auditType": "Subscription",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Substance",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Substance",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "SubstanceNucleicAcid",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "SubstanceNucleicAcid",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "SubstancePolymer",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "SubstancePolymer",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "SubstanceProtein",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "SubstanceProtein",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "SubstanceReferenceInformation",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "SubstanceReferenceInformation",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "SubstanceSourceMaterial",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "SubstanceSourceMaterial",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "SubstanceSpecification",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "SubstanceSpecification",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "SupplyDelivery",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "SupplyDelivery",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "SupplyRequest",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "SupplyRequest",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "Task",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "Task",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "TerminologyCapabilities",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "TerminologyCapabilities",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "TestReport",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "TestReport",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "TestScript",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "TestScript",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "ValueSet",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "none",
+    "classifierLevel": "none",
+    "classifierRisk": 0,
+    "gateLevel": "none",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "ValueSet",
+    "writable": true,
+    "readable": true
+   }
+  ],
+  [
+   "VerificationResult",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "minimal",
+    "classifierLevel": "minimal",
+    "classifierRisk": 25,
+    "gateLevel": "minimal",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "VerificationResult",
+    "writable": false,
+    "readable": true
+   }
+  ],
+  [
+   "VisionPrescription",
+   {
+    "readGrant": "patient:read",
+    "mayRead": {
+     "patientOnly": true,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "identifiable",
+    "classifierLevel": "identifiable",
+    "classifierRisk": 75,
+    "gateLevel": "identifiable",
+    "gatePatientOnlyAllowed": "allowed",
+    "gateBothAllowed": "allowed",
+    "auditType": "VisionPrescription",
+    "writable": false,
+    "readable": true
+   }
+  ]
+ ],
+ "unknown": [
+  [
+   "Bogus",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "undefined",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "denied:invalid_arguments",
+    "auditType": "(unrecognised)",
+    "writable": false,
+    "readable": false
+   }
+  ],
+  [
+   "Resource",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "undefined",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "denied:invalid_arguments",
+    "auditType": "(unrecognised)",
+    "writable": false,
+    "readable": false
+   }
+  ],
+  [
+   "DomainResource",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "undefined",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "denied:invalid_arguments",
+    "auditType": "(unrecognised)",
+    "writable": false,
+    "readable": false
+   }
+  ],
+  [
+   "NotAnR4Resource",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "undefined",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "denied:invalid_arguments",
+    "auditType": "(unrecognised)",
+    "writable": false,
+    "readable": false
+   }
+  ],
+  [
+   "constructor",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "undefined",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "denied:invalid_arguments",
+    "auditType": "(unrecognised)",
+    "writable": false,
+    "readable": false
+   }
+  ],
+  [
+   "__proto__",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "undefined",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "denied:invalid_arguments",
+    "auditType": "(unrecognised)",
+    "writable": false,
+    "readable": false
+   }
+  ],
+  [
+   "toString",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "undefined",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "denied:invalid_arguments",
+    "auditType": "(unrecognised)",
+    "writable": false,
+    "readable": false
+   }
+  ],
+  [
+   "hasOwnProperty",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "undefined",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "denied:invalid_arguments",
+    "auditType": "(unrecognised)",
+    "writable": false,
+    "readable": false
+   }
+  ],
+  [
+   "valueOf",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "undefined",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "denied:invalid_arguments",
+    "auditType": "(unrecognised)",
+    "writable": false,
+    "readable": false
+   }
+  ],
+  [
+   "patient",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "undefined",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "denied:invalid_arguments",
+    "auditType": "(unrecognised)",
+    "writable": false,
+    "readable": false
+   }
+  ],
+  [
+   "PATIENT",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "undefined",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "denied:invalid_arguments",
+    "auditType": "(unrecognised)",
+    "writable": false,
+    "readable": false
+   }
+  ],
+  [
+   " Patient",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "undefined",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "denied:invalid_arguments",
+    "auditType": "(unrecognised)",
+    "writable": false,
+    "readable": false
+   }
+  ],
+  [
+   "Patient ",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "undefined",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "denied:invalid_arguments",
+    "auditType": "(unrecognised)",
+    "writable": false,
+    "readable": false
+   }
+  ],
+  [
+   "Patient/1",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "restricted",
+    "classifierRisk": 100,
+    "gateLevel": "undefined",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "denied:invalid_arguments",
+    "auditType": "(unrecognised)",
+    "writable": false,
+    "readable": false
+   }
+  ],
+  [
+   "",
+   {
+    "readGrant": "restricted:read",
+    "mayRead": {
+     "patientOnly": false,
+     "restrictedOnly": false,
+     "both": true
+    },
+    "resolverLevel": "restricted",
+    "classifierLevel": "throws",
+    "classifierRisk": "throws",
+    "gateLevel": "undefined",
+    "gatePatientOnlyAllowed": "denied:restricted_permission_denied",
+    "gateBothAllowed": "denied:invalid_arguments",
+    "auditType": "unknown",
+    "writable": false,
+    "readable": false
+   }
+  ]
+ ],
+ "nonString": [
+  [
+   "undefined:undefined",
+   {
+    "readGrant": "restricted:read",
+    "resolverLevel": "restricted",
+    "auditType": "unknown",
+    "writable": false
+   }
+  ],
+  [
+   "object:null",
+   {
+    "readGrant": "restricted:read",
+    "resolverLevel": "restricted",
+    "auditType": "unknown",
+    "writable": false
+   }
+  ],
+  [
+   "number:0",
+   {
+    "readGrant": "restricted:read",
+    "resolverLevel": "restricted",
+    "auditType": "unknown",
+    "writable": false
+   }
+  ],
+  [
+   "number:1",
+   {
+    "readGrant": "restricted:read",
+    "resolverLevel": "restricted",
+    "auditType": "unknown",
+    "writable": false
+   }
+  ],
+  [
+   "boolean:true",
+   {
+    "readGrant": "restricted:read",
+    "resolverLevel": "restricted",
+    "auditType": "unknown",
+    "writable": false
+   }
+  ],
+  [
+   "object:{}",
+   {
+    "readGrant": "restricted:read",
+    "resolverLevel": "restricted",
+    "auditType": "unknown",
+    "writable": false
+   }
+  ],
+  [
+   "object:[]",
+   {
+    "readGrant": "restricted:read",
+    "resolverLevel": "restricted",
+    "auditType": "unknown",
+    "writable": false
+   }
+  ],
+  [
+   "object:[\"Patient\"]",
+   {
+    "readGrant": "restricted:read",
+    "resolverLevel": "restricted",
+    "auditType": "unknown",
+    "writable": false
+   }
+  ],
+  [
+   "symbol:symbol",
+   {
+    "readGrant": "restricted:read",
+    "resolverLevel": "restricted",
+    "auditType": "unknown",
+    "writable": false
+   }
+  ]
+ ]
+}

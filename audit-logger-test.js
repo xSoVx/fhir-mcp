@@ -8,27 +8,27 @@ const path = require('path');
 
 // Test the audit logger redaction functionality
 function testAuditLoggerRedaction() {
-  console.log('🔍 Testing Audit Logger Redaction in Detail...\n');
+  console.log('Testing Audit Logger Redaction in Detail...\n');
   
   try {
     const { AuditLogger } = require('./packages/mcp-fhir-server/dist/security/audit-logger.js');
     
     const logger = new AuditLogger(true);
     
-    console.log('✅ AuditLogger imported successfully');
+    console.log('AuditLogger imported successfully');
     
     // Test data with sensitive information
     const testMetadata = {
       token: 'secret-token-123',
       authorization: 'Bearer xyz-token',
-      password: 'my-secret-password',
+      password: 'test-password-placeholder',
       normalField: 'normal-value',
       birthDate: '1980-01-01',
       ssn: '123-45-6789',
       secretKey: 'another-secret'
     };
     
-    console.log('📝 Original metadata:', testMetadata);
+    console.log('Original metadata:', testMetadata);
     
     // Capture console.log output
     const originalConsoleLog = console.log;
@@ -55,12 +55,12 @@ function testAuditLoggerRedaction() {
     console.log = originalConsoleLog;
     
     if (capturedOutput) {
-      console.log('📊 Captured audit log:', JSON.stringify(capturedOutput, null, 2));
+      console.log('Captured audit log:', JSON.stringify(capturedOutput, null, 2));
       
       // Check redaction
       const metadata = capturedOutput.metadata || {};
       
-      console.log('\n🔍 Redaction Analysis:');
+      console.log('\nRedaction Analysis:');
       console.log('======================');
       
       const checks = {
@@ -74,7 +74,7 @@ function testAuditLoggerRedaction() {
       };
       
       Object.entries(checks).forEach(([check, passed]) => {
-        const icon = passed ? '✅' : '❌';
+        const icon = passed ? '[PASS]' : '[FAIL]';
         console.log(`${icon} ${check}: ${passed}`);
         if (!passed && metadata[check.split(' ')[0]]) {
           console.log(`   Expected: ***REDACTED***, Got: ${metadata[check.split(' ')[0]]}`);
@@ -82,21 +82,21 @@ function testAuditLoggerRedaction() {
       });
       
       const allChecksPassed = Object.values(checks).every(check => check);
-      console.log(`\n🎯 Overall redaction result: ${allChecksPassed ? 'PASS' : 'FAIL'}`);
+      console.log(`\nOverall redaction result: ${allChecksPassed ? 'PASS' : 'FAIL'}`);
       
     } else {
-      console.log('❌ Failed to capture audit log output');
+      console.log('Failed to capture audit log output');
     }
     
   } catch (error) {
-    console.log('❌ Error testing audit logger:', error.message);
+    console.log('Error testing audit logger:', error.message);
     console.log('Stack trace:', error.stack);
   }
 }
 
 // Also test the redaction method directly if possible
 function testRedactionLogic() {
-  console.log('\n🔧 Testing Redaction Logic Directly...\n');
+  console.log('\nTesting Redaction Logic Directly...\n');
   
   try {
     // Try to access the private method logic
@@ -122,7 +122,7 @@ function testRedactionLogic() {
       }
     });
     
-    console.log('🔒 Manual redaction simulation:');
+    console.log('Manual redaction simulation:');
     console.log('Original:', testData);
     console.log('Redacted:', redacted);
     
@@ -130,18 +130,18 @@ function testRedactionLogic() {
     const correctlyRedacted = expectedRedactions.every(field => redacted[field] === '***REDACTED***');
     const normalFieldPreserved = redacted.normalField === 'normal';
     
-    console.log(`\n✅ Expected redactions work: ${correctlyRedacted}`);
-    console.log(`✅ Normal fields preserved: ${normalFieldPreserved}`);
+    console.log(`\nExpected redactions work: ${correctlyRedacted}`);
+    console.log(`Normal fields preserved: ${normalFieldPreserved}`);
     
   } catch (error) {
-    console.log('❌ Error in manual redaction test:', error.message);
+    console.log('Error in manual redaction test:', error.message);
   }
 }
 
-console.log('🧪 AUDIT LOGGER DETAILED TESTING');
+console.log('AUDIT LOGGER DETAILED TESTING');
 console.log('=================================\n');
 
 testAuditLoggerRedaction();
 testRedactionLogic();
 
-console.log('\n🎯 AUDIT LOGGER TEST COMPLETE');
+console.log('\nAUDIT LOGGER TEST COMPLETE');

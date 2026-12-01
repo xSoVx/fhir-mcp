@@ -4,7 +4,7 @@ const { spawn } = require('child_process');
 
 async function run() {
   const resourceType = process.argv[2] || process.env.RESOURCE_TYPE || 'Patient';
-  console.log(`🔎 Connectivity check: fhir.search (${resourceType})`);
+  console.log(`Connectivity check: fhir.search (${resourceType})`);
 
   const serverProcess = spawn('node', ['packages/mcp-fhir-server/dist/index.js'], {
     stdio: ['pipe', 'pipe', 'inherit'],
@@ -36,13 +36,13 @@ async function run() {
 
     const data = JSON.parse(result.content[0].text);
     const entries = Array.isArray(data.entries) ? data.entries : [];
-    console.log(`✅ Search ok. Returned entries: ${entries.length}`);
+    console.log(`Search ok. Returned entries: ${entries.length}`);
     entries.forEach((e, i) => {
       const name = (e.name && e.name[0] && (e.name[0].text || (e.name[0].given||[]).join(' ') + ' ' + (e.name[0].family||''))) || '—';
       console.log(`  • [${i+1}] id=${e.id || '—'} name=${name.trim()}`);
     });
   } catch (err) {
-    console.error('❌ Search failed:', err.message);
+    console.error('Search failed:', err.message);
     process.exitCode = 1;
   } finally {
     serverProcess.kill();

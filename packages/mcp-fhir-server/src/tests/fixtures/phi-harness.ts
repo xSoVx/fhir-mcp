@@ -11,7 +11,7 @@ import { PHIProtectionConfig, User } from '../../types/phi-types.js';
  */
 export const AUTHORIZED_USER: User = {
   id: 'test-clinician',
-  roles: ['clinician', 'admin'],
+  roles: [],
   permissions: ['patient:read', 'restricted:read']
 };
 
@@ -39,7 +39,6 @@ export function createAuthEngine(
     enabled: true,
     mode,
     allowEmergencyAccess: false,
-    emergencyAccessDurationMinutes: 30,
     auditAllAccess: true,
     defaultMaskingRules: [],
     resourceOverrides: {}

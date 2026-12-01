@@ -27,7 +27,6 @@ function makeConfig(mode: unknown, enabled = true): PHIProtectionConfig {
     enabled,
     mode: mode as PHIProtectionConfig['mode'],
     allowEmergencyAccess: false,
-    emergencyAccessDurationMinutes: 30,
     auditAllAccess: true,
     defaultMaskingRules: [],
     resourceOverrides: {}
@@ -43,8 +42,9 @@ function newEngine(mode: unknown, enabled = true): PHIAuthorizationEngine {
 beforeEach(() => { engines = []; });
 afterEach(() => { engines.forEach(e => e.dispose()); engines = []; });
 
-const CLINICIAN: User = { id: 'u-clin', roles: ['clinician'], permissions: [] };
-const ADMIN: User = { id: 'u-adm', roles: ['admin'], permissions: [] };
+// Principals carry only what the gate can grant (task 16.1): permissions, no roles.
+const CLINICIAN: User = { id: 'u-clin', roles: [], permissions: ['patient:read'] };
+const ADMIN: User = { id: 'u-adm', roles: [], permissions: ['patient:read', 'restricted:read'] };
 
 /** The full authorize -> mask pipeline, exactly as PhiGuard drives it. */
 async function authorizeAndMask(

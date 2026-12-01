@@ -13,7 +13,9 @@
     "test:gate": "npm run test:gate -w @fhir-mcp/server",
     "typecheck:tests": "npm run typecheck:tests -w @fhir-mcp/server",
     "lint": "eslint packages/**/*.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "verify:publish": "node scripts/verify-publish-readiness.mjs",
+    "test:publish-readiness": "node --test scripts/verify-publish-readiness.test.mjs"
   },
   "devDependencies": {
     "@types/node": "^20.0.0",
@@ -23,12 +25,12 @@
     "typescript": "^5.0.0"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   },
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/yourusername/FHIR-MCP.git"
+    "url": "git+https://github.com/xSoVx/fhir-mcp.git"
   },
   "keywords": [
     "fhir",

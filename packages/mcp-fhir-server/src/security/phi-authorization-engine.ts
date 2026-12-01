@@ -6,30 +6,28 @@ import {
   User,
   PHIProtectionConfig,
   PHIProtectionError,
-  EmergencyAccessGrant,
   AuditMetadata
 } from '../types/phi-types.js';
 import { PHIClassifier } from './phi-classifier.js';
-import { PHIMaskingEngine, DefaultNestedMaskingRuleResolver } from './phi-masking-engine.js';
+import { PHIMaskingEngine } from './phi-masking-engine.js';
 import { AuditLogger } from './audit-logger.js';
+import type { JsonObject } from './json-types.js';
 
 /* ==========================================================================
  * Structural masking invariant
  * --------------------------------------------------------------------------
  * INVARIANT: an authorization result that says `allowed: true` for a resource
- * classified IDENTIFIABLE or more sensitive MUST carry `requiresMasking: true`
- * and a NON-EMPTY `maskingRules` array.
+ * of ANY level (NONE included) MUST carry `requiresMasking: true` and a
+ * NON-EMPTY `maskingRules` array, unless it is the audited
+ * `protection-disabled` bypass.
  *
  * This is enforced in three layers, strongest first:
  *
  *   1. TYPE       - `PHIAccessDecision` has no variant that can express
- *                   "allow, no masking" for a PHI-bearing level. The only
- *                   unmasked-allow variants are `allow-unmasked-non-phi`
- *                   (whose `phiLevel` field has the literal type
- *                   `PHILevel.NONE`, so it cannot be constructed for any other
- *                   level) and `allow-bypass` (two enumerated, audited
- *                   break-glass routes). `allow-masked` carries a non-empty
- *                   TUPLE type, so `[]` is a compile error.
+ *                   "allow, no masking" for a classified resource. The only
+ *                   unmasked allow is `allow-bypass` (the enumerated, audited
+ *                   protection-disabled route). `allow-masked` carries a
+ *                   non-empty TUPLE type, so `[]` is a compile error.
  *   2. REFINEMENT - rule arrays arriving from the classifier have a length the
  *                   compiler cannot know. `allowMaskedOrDeny()` is the only
  *                   way to narrow one into the tuple type, and it returns a
@@ -56,11 +54,12 @@ export const PHI_SENSITIVITY_RANK: Readonly<Record<PHILevel, number>> = {
  * An unrecognised level is treated as maximally sensitive (fail closed).
  */
 export function requiresMandatoryMasking(phiLevel: PHILevel): boolean {
-  const rank = PHI_SENSITIVITY_RANK[phiLevel];
-  if (typeof rank !== 'number') {
-    return true;
-  }
-  return rank >= PHI_SENSITIVITY_RANK[PHILevel.IDENTIFIABLE];
+  // Every level, NONE included. A NONE-type resource can still carry free
+  // text, identifiers, attachments or contained resources, so the structural
+  // masking passes run for every allowed resource. An unrecognised level is
+  // therefore also `true`.
+  void phiLevel;
+  return true;
 }
 
 /** A masking rule list the type system knows is non-empty. */
@@ -94,19 +93,14 @@ export function resolveEngineMode(raw: unknown): EngineMode | null {
   }
 }
 
-/** The two enumerated routes that may return PHI unmasked. Both are audited. */
-export type AccessBypass = 'protection-disabled' | 'emergency-grant';
+/** The one enumerated route that may return PHI unmasked. It is audited. */
+export type AccessBypass = 'protection-disabled';
 
 export type PHIAccessDecision =
   | {
       readonly kind: 'deny';
       readonly reason: string;
       readonly message: string;
-    }
-  | {
-      readonly kind: 'allow-unmasked-non-phi';
-      /** Literal type: this variant is unconstructible for any other level. */
-      readonly phiLevel: PHILevel.NONE;
     }
   | {
       readonly kind: 'allow-masked';
@@ -120,15 +114,6 @@ export type PHIAccessDecision =
 
 export function denyAccess(reason: string, message: string): PHIAccessDecision {
   return { kind: 'deny', reason, message };
-}
-
-/**
- * The ONLY unmasked allow for a classified resource. The parameter type is the
- * enum member `PHILevel.NONE`, so `allowNonPhi(PHILevel.IDENTIFIABLE)` does not
- * compile.
- */
-export function allowNonPhi(phiLevel: PHILevel.NONE): PHIAccessDecision {
-  return { kind: 'allow-unmasked-non-phi', phiLevel };
 }
 
 /**
@@ -166,10 +151,6 @@ export function decisionToAuthorizationResult(
         message: decision.message,
         auditMetadata
       };
-
-    case 'allow-unmasked-non-phi':
-      auditMetadata.accessGranted = true;
-      return { allowed: true, auditMetadata };
 
     case 'allow-masked':
       auditMetadata.accessGranted = true;
@@ -237,9 +218,7 @@ export class PHIAuthorizationEngine {
   private phiClassifier: PHIClassifier;
   private maskingEngine: PHIMaskingEngine;
   private auditLogger: AuditLogger;
-  private emergencyGrants = new Map<string, EmergencyAccessGrant>();
   private config: PHIProtectionConfig;
-  private grantCleanupTimer: ReturnType<typeof setInterval>;
 
   constructor(
     config: PHIProtectionConfig,
@@ -255,7 +234,7 @@ export class PHIAuthorizationEngine {
     // PHIMaskingEngine recurses into contained[] and Bundle.entry[].resource
     // and needs rules for each nested resource's OWN resourceType. It ships
     // DefaultNestedMaskingRuleResolver, which reads the shared
-    // RESOURCE_PHI_MATRIX / DEFAULT_MASKING_RULES tables directly. That is a
+    // resource policy (`levelOf`) and DEFAULT_MASKING_RULES tables directly. That is a
     // FLOOR, not the real verdict: it sees only the declared base level and
     // misses everything classifyResource() derives at runtime -- the
     // MINIMAL -> IDENTIFIABLE upgrade on a direct identifier, the narrative
@@ -270,25 +249,22 @@ export class PHIAuthorizationEngine {
     // fall back to the conservative default rather than returning no rules.
     // ----------------------------------------------------------------------
     const classifier = this.phiClassifier;
-    const floor = new DefaultNestedMaskingRuleResolver();
     this.maskingEngine.setRuleResolver({
-      getRulesFor(resource: any): MaskingRule[] {
+      getRulesFor(resource: JsonObject | null | undefined): MaskingRule[] {
         try {
           const rules = classifier.classifyResource(resource).requiredMasking;
           return Array.isArray(rules) && rules.length > 0
             ? rules
-            : floor.getRulesFor(resource);
+            : classifier.getRestrictedMaskingRules();
         } catch {
-          return floor.getRulesFor(resource);
+          // Rule selection failed (e.g. a nested resource with no
+          // resourceType). Apply the RESTRICTED rule set, never a weaker
+          // type-table floor. The error is dropped: it may quote PHI.
+          return classifier.getRestrictedMaskingRules();
         }
       }
     });
     this.auditLogger = auditLogger;
-
-    // Clean up expired emergency grants every 5 minutes
-    this.grantCleanupTimer = setInterval(() => this.cleanupExpiredGrants(), 5 * 60 * 1000);
-    // Do not hold the process (or a test runner) open for a housekeeping timer.
-    (this.grantCleanupTimer as unknown as { unref?: () => void }).unref?.();
   }
 
   /**
@@ -296,10 +272,11 @@ export class PHIAuthorizationEngine {
    */
   public async authorizeResourceAccess(
     user: User | undefined,
-    resource: any,
+    input: unknown,
     operation: string,
     sessionId: string = 'unknown'
   ): Promise<AuthorizationResult> {
+    const resource = input as JsonObject;
     const startTime = Date.now();
 
     try {
@@ -311,23 +288,21 @@ export class PHIAuthorizationEngine {
         timestamp: new Date(),
         userId: user?.id,
         sessionId,
-        resourceType: resource.resourceType,
-        resourceId: resource.id,
+        resourceType: resource.resourceType as string,
+        resourceId: resource.id as string | undefined,
         operation,
         phiLevel: classification.phiLevel,
         accessGranted: false // Will be updated based on decision
       };
 
-      const decision = this.decide(user, resource, classification, auditMetadata);
+      const decision = this.decide(user, resource, classification);
       const authResult = decisionToAuthorizationResult(decision, auditMetadata);
 
       // Layer 3: nothing leaves this method without satisfying the invariant.
       assertMaskingInvariant(authResult, classification.phiLevel, decision);
 
       await this.auditLogger.log({
-        operation: decision.kind === 'allow-bypass' && decision.bypass === 'emergency-grant'
-          ? `phi_emergency_access_${operation}`
-          : `phi_authorization_${operation}`,
+        operation: `phi_authorization_${operation}`,
         success: authResult.allowed,
         duration: Date.now() - startTime,
         metadata: auditMetadata,
@@ -367,21 +342,12 @@ export class PHIAuthorizationEngine {
    */
   private decide(
     user: User | undefined,
-    resource: any,
-    classification: PHIClassificationResult,
-    auditMetadata: AuditMetadata
+    resource: JsonObject,
+    classification: PHIClassificationResult
   ): PHIAccessDecision {
     // Bypass 1: PHI protection globally disabled by configuration.
     if (!this.config.enabled) {
       return allowBypass('protection-disabled', 'PHI_PROTECTION_DISABLED');
-    }
-
-    // Bypass 2: an active, audited break-glass grant.
-    const emergencyGrant = this.checkEmergencyAccess(user, resource);
-    if (emergencyGrant) {
-      auditMetadata.emergencyAccess = true;
-      auditMetadata.justification = emergencyGrant.justification;
-      return allowBypass('emergency-grant', 'EMERGENCY_ACCESS_GRANTED');
     }
 
     return this.applyPHIProtectionRules(user, classification);
@@ -408,8 +374,10 @@ export class PHIAuthorizationEngine {
 
     switch (classification.phiLevel) {
       case PHILevel.NONE:
-        // Always allow access to non-PHI resources
-        return allowNonPhi(PHILevel.NONE);
+        // Allowed for everyone, but NOT unmasked: a NONE-type resource can
+        // still carry free text, identifiers or attachments, so the structural
+        // masking passes always run. Empty rules => deny (fail closed).
+        return allowMaskedOrDeny(classification.requiredMasking, PHILevel.NONE);
 
       case PHILevel.MINIMAL:
         // Allow with masking for minimal PHI
@@ -506,167 +474,28 @@ export class PHIAuthorizationEngine {
   }
 
   /**
-   * Check if user has patient-level access permissions
+   * Check if user has patient-level access permissions.
+   *
+   * The gate (tools/security-gate.ts) is the ONLY authorization authority; the
+   * only grant names it issues are `patient:read` and `restricted:read`
+   * (identity.ts SCOPE_GRANTS). This engine decides what to mask, so it
+   * recognises exactly those names. Roles, a per-user PHI level and wildcard
+   * permissions were independent grant routes and are gone (task 16.1, F4).
    */
   private hasPatientLevelAccess(user: User | undefined): boolean {
     if (!user) return false;
 
-    return user.permissions.includes('patient:read') ||
-           user.permissions.includes('patient:*') ||
-           user.roles.includes('clinician') ||
-           user.roles.includes('admin') ||
-           user.phiAccessLevel === PHILevel.IDENTIFIABLE;
+    return user.permissions.includes('patient:read');
   }
 
   /**
-   * Check if user has restricted resource access
+   * Check if user has restricted resource access (see hasPatientLevelAccess).
    */
   private hasRestrictedAccess(user: User | undefined): boolean {
     if (!user) return false;
 
-    return user.permissions.includes('restricted:read') ||
-           user.permissions.includes('admin:*') ||
-           user.roles.includes('admin') ||
-           user.phiAccessLevel === PHILevel.RESTRICTED;
+    return user.permissions.includes('restricted:read');
   }
-  /**
-   * Request emergency access to PHI resources
-   */
-  public async requestEmergencyAccess(
-    user: User,
-    resourceType: string,
-    resourceId: string,
-    justification: string
-  ): Promise<EmergencyAccessGrant> {
-
-    if (!this.config.allowEmergencyAccess) {
-      throw new PHIProtectionError(
-        'Emergency access is not enabled',
-        PHILevel.IDENTIFIABLE,
-        resourceType,
-        'emergency_access'
-      );
-    }
-
-    if (!user.emergencyAccessEnabled) {
-      throw new PHIProtectionError(
-        'User does not have emergency access permissions',
-        PHILevel.IDENTIFIABLE,
-        resourceType,
-        'emergency_access'
-      );
-    }
-
-    // Validate emergency justification
-    if (!this.validateEmergencyJustification(justification)) {
-      throw new PHIProtectionError(
-        'Invalid emergency access justification',
-        PHILevel.IDENTIFIABLE,
-        resourceType,
-        'emergency_access'
-      );
-    }
-
-    // Create emergency access grant
-    const grant: EmergencyAccessGrant = {
-      grantId: this.generateGrantId(),
-      userId: user.id,
-      resourceId,
-      resourceType,
-      grantedAt: new Date(),
-      expiresAt: new Date(Date.now() + this.config.emergencyAccessDurationMinutes * 60 * 1000),
-      justification,
-      auditTrail: true
-    };
-
-    // Store the grant
-    this.emergencyGrants.set(grant.grantId, grant);
-
-    // Log emergency access request
-    await this.auditLogger.log({
-      operation: 'phi_emergency_access_granted',
-      success: true,
-      metadata: {
-        userId: user.id,
-        resourceType,
-        resourceId,
-        grantId: grant.grantId,
-        justification,
-        expiresAt: grant.expiresAt
-      }
-    });
-
-    return grant;
-  }
-
-  /**
-   * Check for emergency access override
-   */
-  private checkEmergencyAccess(
-    user: User | undefined,
-    resource: any
-  ): EmergencyAccessGrant | null {
-
-    if (!user || !this.config.allowEmergencyAccess) {
-      return null;
-    }
-
-    // Find active emergency grants for this user and resource
-    for (const grant of this.emergencyGrants.values()) {
-      if (grant.userId === user.id &&
-          grant.resourceType === resource.resourceType &&
-          (grant.resourceId === resource.id || grant.resourceId === '*') &&
-          grant.expiresAt > new Date()) {
-        return grant;
-      }
-    }
-
-    return null;
-  }
-
-  /**
-   * Validate emergency access justification
-   */
-  private validateEmergencyJustification(justification: string): boolean {
-    if (!justification || justification.length < 10) {
-      return false;
-    }
-
-    // Check for valid emergency keywords
-    const emergencyKeywords = [
-      'emergency',
-      'urgent',
-      'critical',
-      'life-threatening',
-      'immediate care',
-      'patient safety'
-    ];
-
-    const lowerJustification = justification.toLowerCase();
-    return emergencyKeywords.some(keyword =>
-      lowerJustification.includes(keyword)
-    );
-  }
-
-  /**
-   * Generate unique grant ID
-   */
-  private generateGrantId(): string {
-    return `phi_grant_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
-  }
-
-  /**
-   * Clean up expired emergency grants
-   */
-  private cleanupExpiredGrants(): void {
-    const now = new Date();
-    for (const [grantId, grant] of this.emergencyGrants.entries()) {
-      if (grant.expiresAt <= now) {
-        this.emergencyGrants.delete(grantId);
-      }
-    }
-  }
-
   /**
    * Apply masking to resource based on authorization result.
    *
@@ -674,7 +503,7 @@ export class PHIAuthorizationEngine {
    * `maskingRules` was missing. It now fails closed: if masking was demanded
    * the rules must exist, or nothing is returned at all.
    */
-  public applyMasking(resource: any, authResult: AuthorizationResult): any {
+  public applyMasking<T>(resource: T, authResult: AuthorizationResult): T {
     if (!authResult.requiresMasking) {
       return resource;
     }
@@ -707,14 +536,12 @@ export class PHIAuthorizationEngine {
     enabled: boolean;
     mode: string;
     modeRecognised: boolean;
-    activeEmergencyGrants: number;
     classificationCacheSize: number;
   } {
     return {
       enabled: this.config.enabled,
       mode: this.config.mode,
       modeRecognised: resolveEngineMode(this.config.mode) !== null,
-      activeEmergencyGrants: this.emergencyGrants.size,
       classificationCacheSize: this.phiClassifier.getCacheStats().size
     };
   }
@@ -725,14 +552,12 @@ export class PHIAuthorizationEngine {
   public reset(): void {
     this.phiClassifier.clearCache();
     this.maskingEngine.clearCache();
-    this.emergencyGrants.clear();
   }
 
   /**
-   * Release the housekeeping timer. Safe to call more than once.
+   * Release cached state. The engine owns no timers. Safe to call more than once.
    */
   public dispose(): void {
-    clearInterval(this.grantCleanupTimer);
     this.reset();
   }
 }

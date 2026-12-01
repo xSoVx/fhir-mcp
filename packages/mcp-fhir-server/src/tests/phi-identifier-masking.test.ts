@@ -1,7 +1,8 @@
 import { describe, test, expect, beforeEach } from '@jest/globals';
 import { PHIClassifier } from '../security/phi-classifier.js';
 import { PHIAuthorizationEngine } from '../security/phi-authorization-engine.js';
-import { MaskingRule, RESOURCE_PHI_MATRIX } from '../types/phi-types.js';
+import { MaskingRule } from '../types/phi-types.js';
+import { isR4ResourceType } from '../types/r4-resources.js';
 import { CANARY } from './fixtures/canary.js';
 import { authorizeAndMask, createAuthEngine, serialize } from './fixtures/phi-harness.js';
 
@@ -65,9 +66,11 @@ describe('Finding 1 - identifier masking is unconditional', () => {
     expect(hasRule(classification.requiredMasking, 'identifier', 'hash')).toBe(true);
   });
 
-  test('a resource type absent from RESOURCE_PHI_MATRIX still gets the identifier rule', () => {
-    const resourceType = 'NutritionOrder';
-    expect(RESOURCE_PHI_MATRIX[resourceType]).toBeUndefined();
+  test('a resource type that is not an R4 type still gets the identifier rule', () => {
+    // Not an R4 resource (every real R4 name, NutritionOrder included, is now in
+    // the matrix), so it exercises the fail-closed fallthrough.
+    const resourceType = 'NotAnR4Resource';
+    expect(isR4ResourceType(resourceType)).toBe(false);
 
     const classification = classifier.classifyResource({
       resourceType,
